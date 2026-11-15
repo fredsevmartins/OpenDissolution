@@ -4,4 +4,4 @@ for (file in c("validation", "analysis", "models", "plotting", "pipeline", "quan
 example <- run_raw_example()
 print(example$calibration$metrics)
 print(example$study$comparison$factors)
-cat("Balanço de massa, calibração e análise em outputs/raw-example/.\n")
+cat("Mass balance, calibration, and analysis in outputs/raw-example/.\n")

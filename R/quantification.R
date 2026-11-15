@@ -1,22 +1,22 @@
-# Concentração em mg/mL; volumes em mL; dose em mg; sinal em UA.
+# Concentration in mg/mL; volumes in mL; dose in mg; signal in AU.
 fit_calibration <- function(standards) {
   cols <- c("concentration_mg_ml", "signal")
   if (!is.data.frame(standards) || anyDuplicated(names(standards)) ||
       !all(cols %in% names(standards)) || nrow(standards) < 4L) {
-    stop("Calibração requer ao menos quatro padrões e colunas concentration_mg_ml e signal.")
+    stop("Calibration requires at least four standards and concentration_mg_ml and signal columns.")
   }
   for (col in cols) {
     if (!is.numeric(standards[[col]]) || any(!is.finite(standards[[col]]))) {
-      stop("Padrões devem ser numéricos, finitos e sem ausências.")
+      stop("Standards must be numeric, finite, and nonmissing.")
     }
   }
   if (any(standards$concentration_mg_ml < 0) ||
       length(unique(standards$concentration_mg_ml)) < 3L) {
-    stop("Inclua ao menos três concentrações distintas não negativas.")
+    stop("Include at least three distinct nonnegative concentrations.")
   }
   fit <- lm(signal ~ concentration_mg_ml, data = standards)
   slope <- unname(coef(fit)[2])
-  if (!is.finite(slope) || slope <= 0) stop("Inclinação da calibração deve ser positiva.")
+  if (!is.finite(slope) || slope <= 0) stop("Calibration slope must be positive.")
   diagnostics <- data.frame(standards, fitted_signal = fitted(fit), residual_signal = residuals(fit),
     back_calculated_mg_ml = (standards$signal - coef(fit)[1]) / slope)
   list(fit = fit, intercept = unname(coef(fit)[1]), slope = slope,
@@ -32,22 +32,22 @@ quantify_samples <- function(samples, calibration) {
             "sample_volume_ml", "vessel_volume_ml", "dose_mg", "sampling_mode")
   if (!is.data.frame(samples) || anyDuplicated(names(samples)) ||
       !all(cols %in% names(samples)) || !nrow(samples) || anyNA(samples[cols])) {
-    stop("Tabela de amostras vazia, incompleta, duplicada ou com ausências.")
+    stop("Sample table is empty, incomplete, duplicated, or contains missing values.")
   }
   d <- samples[cols]
   for (col in c("product", "batch", "unit", "sampling_mode")) {
     d[[col]] <- trimws(as.character(d[[col]]))
-    if (any(!nzchar(d[[col]]))) stop("Identificador vazio: ", col)
+    if (any(!nzchar(d[[col]]))) stop("Empty identifier: ", col)
   }
   if (any(d$sampling_mode != "replacement")) {
-    stop("Somente reposição imediata por meio sem fármaco é suportada: sampling_mode = replacement.")
+    stop("Only immediate replacement with drug-free medium is supported: sampling_mode = replacement.")
   }
   for (col in c("time_min", "signal", "dilution_factor", "sample_volume_ml", "vessel_volume_ml", "dose_mg")) {
-    if (!is.numeric(d[[col]]) || any(!is.finite(d[[col]]))) stop("Coluna numérica inválida: ", col)
+    if (!is.numeric(d[[col]]) || any(!is.finite(d[[col]]))) stop("Invalid numeric column: ", col)
   }
   if (any(d$time_min < 0) || any(d$dilution_factor < 1) || any(d$sample_volume_ml < 0) ||
       any(d$vessel_volume_ml <= 0) || any(d$dose_mg <= 0) ||
-      any(d$sample_volume_ml >= d$vessel_volume_ml)) stop("Tempos, diluições, volumes ou doses inválidos.")
+      any(d$sample_volume_ml >= d$vessel_volume_ml)) stop("Invalid time points, dilutions, volumes, or doses.")
   # Reuse the experimental design checks before processing units.
   design <- d[c("product", "batch", "unit", "time_min")]
   design$percent <- 0
@@ -57,7 +57,7 @@ quantify_samples <- function(samples, calibration) {
   tolerance <- 1e-10 * max(1, calibration$range[2])
   if (any(d$aliquot_concentration_mg_ml < calibration$range[1] - tolerance) ||
       any(d$aliquot_concentration_mg_ml > calibration$range[2] + tolerance)) {
-    stop("Concentração da alíquota fora da faixa de calibração; reveja preparo e diluição. Sem extrapolação automática.")
+    stop("Aliquot concentration is outside the calibration range; review preparation and dilution. No automatic extrapolation.")
   }
   # Remove only floating-point roundoff at the physical zero boundary.
   near_zero <- d$aliquot_concentration_mg_ml < 0 & d$aliquot_concentration_mg_ml >= -tolerance
@@ -71,7 +71,7 @@ quantify_samples <- function(samples, calibration) {
   for (idx in groups) {
     u <- d[idx, ]
     if (length(unique(u$vessel_volume_ml)) != 1L || length(unique(u$dose_mg)) != 1L) {
-      stop("Volume do vaso e dose devem ser constantes dentro de cada unidade.")
+      stop("Vessel volume and dose must be constant within each unit.")
     }
     removed <- c(0, head(cumsum(u$vessel_concentration_mg_ml * u$sample_volume_ml), -1L))
     d$removed_before_mg[idx] <- removed
@@ -84,7 +84,7 @@ quantify_samples <- function(samples, calibration) {
 }
 
 run_raw_study <- function(calibration_input, samples_input, output,
-                           reference = "Referencia", test = "Teste", iterations = 2000L,
+                           reference = "Reference", test = "Test", iterations = 2000L,
                            seed = 2026L, metadata = list(), sep = ",", dec = ".", write_analysis = TRUE) {
   files <- c(calibration = calibration_input, samples = samples_input)
   standards <- read_study_table(files["calibration"], sep, dec)

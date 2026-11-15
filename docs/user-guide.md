@@ -1,78 +1,78 @@
-# Guia de uso
+# User guide
 
-## Instalar e abrir
+## Install and open
 
-Na raiz do repositório, com R instalado e acesso à internet para a primeira restauração:
+From the repository root, with R installed and internet access for the first restore:
 
 ```sh
 Rscript --vanilla scripts/setup.R
 Rscript scripts/start_app.R
 ```
 
-Abra **http://127.0.0.1:3838**. Para outra porta: `Rscript scripts/start_app.R 4000`. A aplicação escuta somente no endereço local. Para encerrar, use Ctrl+C no terminal. Não foi projetada ou testada como serviço público multiusuário.
+Open **http://127.0.0.1:3838**. For another port: `Rscript scripts/start_app.R 4000`. The application listens on the local address only. Stop it with Ctrl+C in the terminal. It is not designed or tested as a public multiuser service.
 
-Use R 4.5.0 para reproduzir o ambiente de referência. Em Linux, compilar pacotes pode exigir compilador C/C++, make e `libuv1-dev`. R e Quarto não são instalados pelo `renv`; Quarto é necessário somente para renderizar os documentos `.qmd` dos exemplos.
+Use R 4.5.0 to reproduce the reference environment. Compiling packages on Linux may require a C/C++ compiler, make, and `libuv1-dev`. R and Quarto are not installed by `renv`; Quarto is required only to render the example `.qmd` documents.
 
-## Analisar porcentagens
+## Analyze percentages
 
-1. Selecione **Meus arquivos** e **Porcentagens corrigidas**.
-2. Envie um CSV UTF-8 de até 25 MB e indique seu separador/decimal.
-3. Selecione referência e teste, cada um com um lote e grade completa por unidade.
-4. Informe título e condições do protocolo. Ajuste reamostragens/semente se necessário.
-5. Execute a análise, examine advertências e seleções de tempos, depois baixe o HTML ou o ZIP.
+1. Select **My files** and **Corrected percentages**.
+2. Upload a UTF-8 CSV of up to 25 MB and select its separator/decimal format.
+3. Select reference and test products, each with one batch and a complete time grid per unit.
+4. Enter a title and protocol conditions. Adjust resamples/seed if needed.
+5. Run the analysis, inspect warnings and time selection, then download HTML or ZIP.
 
-Formato: `product,batch,unit,time_min,percent`. CSV com vírgula/ponto, ponto e vírgula/vírgula decimal e tabulação/ponto são suportados. Separadores de milhares não são aceitos. Identificadores são preservados como texto.
+Format: `product,batch,unit,time_min,percent`. Comma/decimal point, semicolon/decimal comma, and tab/decimal point are supported. Thousands separators are not accepted. Identifiers are preserved as text.
 
-O exemplo simulado é identificado na interface e no relatório. Dados enviados pelo usuário não são automaticamente classificados como ensaio real ou validado. Se qualquer entrada mudar, resultados/exportações anteriores ficam indisponíveis até executar novamente.
+Simulated examples are identified in the interface and report. Uploaded data are not automatically classified as actual or validated experiments. If any input changes, previous results and exports become unavailable until the analysis is rerun.
 
-## Analisar sinais
+## Analyze signals
 
-Selecione **Sinais analíticos + calibração**, envie amostras e padrões e confira o [dicionário de dados](../data/raw/README.md). Somente reposição imediata por meio sem fármaco é suportada. Dose e volume do vaso permanecem constantes em cada unidade.
+Select **Analytical signals + calibration**, upload samples and standards, and check the [data dictionary](../data/raw/README.md). Only immediate replacement with drug-free medium is supported. Dose and vessel volume must remain constant within each unit.
 
-A aba de quantificação apresenta a calibração e uma prévia da auditoria; o ZIP contém todas as linhas. R² alto não valida a curva. Fora da faixa de calibração, o cálculo para e informa o problema.
+The quantification tab displays calibration, residuals, and an audit preview; the ZIP contains every row. High R² does not validate calibration. Concentrations outside its range stop processing with an explanatory message.
 
-## Incerteza analítica opcional
+## Optional analytical uncertainty
 
-Disponível no modo de sinais. Informe DP do sinal em UA e incertezas relativas em **porcentagem** para diluição, volume do vaso, dose e retirada. Deixe zero para não modelar aquela fonte. A incerteza dos coeficientes da calibração é obtida automaticamente da regressão.
+Available in signal mode. Enter signal SD in AU and relative uncertainties in **percent** for dilution, vessel volume, dose, and withdrawal. Zero disables a modeled source. Calibration coefficient uncertainty is obtained from the regression automatically.
 
-Use valores sustentados por validação, certificados ou avaliações experimentais. A simulação é separada do bootstrap de unidades e não produz um intervalo combinado universal. Veja [as distribuições, os compartilhamentos e as rejeições](methods.md). Mais de 10% de sorteios inadmissíveis interrompem a propagação.
+Use estimates supported by validation, certificates, or experimental assessments. This simulation is separate from the unit bootstrap and does not produce a universal combined interval. See [distributions, shared components, and rejections](methods.md). More than 10% inadmissible draws stops propagation.
 
-As sementes são separadas: bootstrap 2026 e simulação 2027 por padrão, ambas editáveis e registradas na exportação. Na API, a semente analítica é `uncertainty = list(seed = ..., ...)`.
+Seeds are separate: bootstrap 2026 and simulation 2027 by default, both editable and exported. The analytical seed in the API is `uncertainty = list(seed = ..., ...)`.
 
-## Linha de comando e API R
+## Command line and R API
 
 ```sh
-Rscript scripts/analyze.R profiles meus_perfis.csv outputs/meu_estudo Referencia Teste 1000
-Rscript scripts/analyze.R raw minhas_amostras.csv minha_calibracao.csv outputs/meu_estudo Referencia Teste 1000
+Rscript scripts/analyze.R profiles my_profiles.csv outputs/my_study Reference Test 1000
+Rscript scripts/analyze.R raw my_samples.csv my_calibration.csv outputs/my_raw_study Reference Test 1000
 ```
 
-Esses comandos esperam CSV de vírgula/ponto; a API R permite outros formatos e metadados:
+These commands expect comma/decimal-point CSV. The R API supports other formats and metadata:
 
 ```r
 source("R/load.R")
 result <- run_project(
-  mode = "raw", input = "amostras.csv", calibration_input = "padroes.csv",
-  output = "outputs/meu_estudo", reference = "Referencia", test = "Teste",
+  mode = "raw", input = "samples.csv", calibration_input = "standards.csv",
+  output = "outputs/my_study", reference = "Reference", test = "Test",
   sep = ";", dec = ",", iterations = 1000, seed = 2026,
-  metadata = list(title = "Meu estudo", protocol = "Identificação e condições do protocolo"),
+  metadata = list(title = "My study", protocol = "Protocol identifier and conditions"),
   uncertainty = list(draws = 500, signal_sd = 0.0002, dilution_cv = 0.01,
                      volume_cv = 0.005, dose_cv = 0.01)
 )
 ```
 
-Na API, os CVs são **frações** (0,01 = 1%). Os números acima ilustram a sintaxe; não são estimativas recomendadas. O fluxo `run_project`/`analyze.R` exige uma pasta nova ou vazia. A exportação é preparada separadamente e publicada somente ao concluir; erros não substituem um relatório anterior. Os scripts legados de regeneração de exemplos continuam substituindo seus próprios arquivos de demonstração.
+API CVs are **fractions** (0.01 = 1%). These numbers illustrate syntax, not recommended uncertainty estimates. `run_project`/`analyze.R` requires a new or empty directory. Export is prepared separately and published only when complete; errors do not replace a previous report. Legacy example-generation scripts still overwrite their own demonstration outputs.
 
-## Resultados
+## Results
 
-`report.html` é autônomo e não requer conexão ou Quarto. O ZIP inclui tabelas, gráficos, dados validados, parâmetros individuais, falhas de ajuste, configurações, metadados e `session-info.txt`. No modo bruto, inclui padrões/amostras importados, diagnóstico de calibração e balanço de massa. A propagação opcional acrescenta suas configurações, percentis, sorteios e motivos de rejeição.
+`report.html` is standalone and requires neither internet access nor Quarto. The ZIP includes tables, plots, validated data, individual parameters, fit failures, settings, metadata, and `session-info.txt`. Raw mode adds imported standards/samples, calibration diagnostics, and mass balance. Optional propagation adds settings, percentiles, draws, and rejection reasons.
 
-Os arquivos recebidos na interface ficam na sessão local e são removidos ao encerrá-la. Guarde os downloads antes de sair. A pasta temporária de uma análise inválida pode existir até o fim da sessão; não é exibida como resultado concluído. Não existe envio de dados a um serviço de análise externo no fluxo implementado.
+Files uploaded through the interface remain in the local session and are removed when it ends. Save downloads before leaving. A temporary directory for an invalid analysis may exist until session end; it is not shown as a completed result. The implemented analysis workflow does not send data to an external analysis service.
 
-## Solução de problemas
+## Troubleshooting
 
-- **Pacote ausente:** execute novamente o setup e confira mensagens da restauração.
-- **Número inválido:** selecione o formato decimal correto e remova separadores de milhares.
-- **Grade incompleta:** confira identificação, unidade, produto e todos os tempos; não preencha dados ausentes artificialmente para satisfazer o programa.
-- **Comparação exploratória:** examine o motivo (unidades, tempos ou CV); não ajuste os dados para obter aprovação.
-- **Falha cinética:** consulte o estado de cada ajuste. Não interprete parâmetros ausentes como zero.
-- **Sorteios inadmissíveis:** reveja faixas e hipóteses; reduzir arbitrariamente a incerteza para concluir a simulação não valida o estudo.
+- **Missing package:** rerun setup and inspect restore messages.
+- **Invalid number:** select the correct decimal format and remove thousands separators.
+- **Incomplete time grid:** check identifiers, units, products, and every time point; do not fabricate missing values to satisfy the software.
+- **Exploratory comparison:** inspect the reason (units, time points, or CV); do not change data to obtain approval.
+- **Kinetic fit failure:** inspect each fit's status. Missing parameters are not zero.
+- **Inadmissible draws:** review ranges and assumptions; arbitrarily reducing uncertainty to finish simulation does not validate the study.

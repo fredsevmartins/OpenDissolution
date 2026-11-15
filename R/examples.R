@@ -1,8 +1,8 @@
-# Cenários compartilhados pelo script, relatório e testes de integração.
+# Scenarios shared by the script, report, and integration tests.
 example_scenarios <- function() {
   data.frame(
-    scenario = c("proximos", "lento", "variavel"),
-    label = c("Perfis próximos", "Liberação mais lenta", "Alta variabilidade"),
+    scenario = c("similar", "slow", "variable"),
+    label = c("Similar profiles", "Slower release", "High variability"),
     input = file.path("data", c("example_profiles.csv", "example_slow.csv", "example_variable.csv")),
     stringsAsFactors = FALSE)
 }
@@ -19,7 +19,7 @@ run_examples <- function(iterations = 2000L) {
       f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"]),
       lower_95 = study$bootstrap$summary$lower_95, upper_95 = study$bootstrap$summary$upper_95,
       implemented_checks = cmp$eligible,
-      note = if (cmp$eligible) "Verificações implementadas atendidas; avaliar contexto." else
+      note = if (cmp$eligible) "Implemented checks met; assess the context." else
         paste(cmp$reasons, collapse = " "))
   }))
   list(scenarios = scenarios, studies = studies, results = results)
@@ -35,6 +35,6 @@ plot_example_panel <- function(examples) {
     study <- examples$studies[[i]]
     plot_profiles(study$data, study$summary, examples$scenarios$label[i], ylim = c(0, ymax * 1.05))
   }
-  mtext("OpenDissolution | cenários inteiramente simulados", outer = TRUE, side = 3,
+  mtext("OpenDissolution | entirely simulated scenarios", outer = TRUE, side = 3,
         font = 2, col = "#16324f", cex = 1.1)
 }

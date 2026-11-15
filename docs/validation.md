@@ -1,32 +1,33 @@
-# Evidências de verificação
+# Verification evidence
 
-## Verificação numérica independente
+## Independent numerical cross-check
 
-`tests/fixtures/reference_profiles.csv` contém cinco casos sintéticos pequenos: identidade, diferença constante, teste lento, curvas que se cruzam e diferença pequena. Os resultados externos em `reference_results.csv` foram calculados executando **disprofas 0.2.1**, distribuído pelo CRAN, sem copiar seu código para este projeto.
+`tests/fixtures/reference_profiles.csv` contains five small synthetic cases: identity, constant difference, slower test, crossing profiles, and a small difference. External values in `reference_results.csv` were calculated by executing **disprofas 0.2.1** from CRAN, without copying its implementation into this project.
 
-Foi usado `use_ema="ignore"` para comparar os fatores nos **mesmos tempos fornecidos**. Portanto, esta conferência verifica as fórmulas de f₁/f₂, não a equivalência das regras de seleção de tempos ou dos critérios de aplicabilidade. A diferença absoluta foi inferior a 10⁻¹⁰ nos cinco casos. O f₂ do caso com diferença constante de dez pontos é aproximadamente 49,89197.
+`use_ema="ignore"` compares factors at the **same supplied time points**. This checks f₁/f₂ formulas, not equivalence of time-selection or applicability rules. Absolute differences were below 10⁻¹⁰ for all five cases. The constant ten-point difference case gives f₂ approximately 49.89197.
 
-Fonte: [CRAN disprofas](https://cran.r-project.org/package=disprofas); arquivo original `disprofas_0.2.1.tar.gz`, MD5 `e82abab75a83d01c46a20779bf75c693`. O pacote é dependência apenas da verificação de desenvolvimento, não da interface ou análise.
+Source: [CRAN disprofas](https://cran.r-project.org/package=disprofas); original archive `disprofas_0.2.1.tar.gz`, MD5 `e82abab75a83d01c46a20779bf75c693`. The package is needed only for this development check, not the interface or analysis.
 
-Para repetir a conferência em um ambiente separado com disprofas 0.2.1 instalado:
+Repeat the cross-check in a separate environment with disprofas 0.2.1 installed:
 
 ```sh
 RENV_CONFIG_AUTOLOADER_ENABLED=false Rscript scripts/verify_reference.R
 ```
 
-O script confere a versão e compara o pacote externo, os valores registrados e os fatores do projeto. Os testes normais usam os valores de referência registrados e não precisam instalar disprofas. Não há alegação de validação com ensaio de laboratório, conjunto clínico ou referência certificada.
+The script checks the version and compares the external package, stored values, and project factors. Normal tests use recorded reference values and do not require disprofas. This is not validation against laboratory experiments, clinical data, or a certified reference dataset.
 
-## Outras verificações
+## Other checks
 
-- Cálculos manuais de f₁/f₂, correção de retiradas e inversão da calibração.
-- Rejeição de grades incompletas, duplicações, dados ausentes, extrapolação e protocolos incompatíveis.
-- Recuperação de parâmetros em curvas conhecidas e registro de falhas por unidade.
-- Reprodução das curvas de origem a partir dos sinais sintéticos, dentro do erro introduzido.
-- Propagação de incerteza: caso degenerado sem fontes ativas coincide com o nominal; dose compartilhada preserva dependência temporal; rejeições não são ocultadas; semente reproduzível e RNG da sessão preservado.
-- CSV brasileiro e preservação de identificadores como `001`.
-- Escape de conteúdo informado pelo usuário no HTML, pacote ZIP, upload, entradas inválidas e invalidação de resultados quando as entradas mudam.
+- Manual f₁/f₂, withdrawal-correction, and inverse-calibration calculations.
+- Rejection of incomplete grids, duplicates, missing data, extrapolation, and incompatible protocols.
+- Parameter recovery from known curves and recording of unit-fit failures.
+- Reconstruction of source profiles from synthetic signals within the introduced error.
+- Uncertainty propagation: zero-source case matches nominal values; shared dose preserves temporal dependence; rejected draws remain visible; seeds reproduce results and preserve session RNG.
+- Decimal-comma CSV and identifiers such as `001`.
+- User-content escaping in HTML, ZIP generation, uploads, invalid inputs, and stale-result invalidation.
+- Complete output publication without overwriting nonempty destinations or leaving partial analyses.
 
-## Como executar
+## Run checks
 
 ```sh
 Rscript tests/run_tests.R
@@ -34,6 +35,6 @@ Rscript tests/test_product.R
 Rscript tests/test_app.R
 ```
 
-A automação restaura `renv.lock`, executa os testes, confere os CSVs simulados, verifica os dois caminhos de usuário e renderiza os relatórios Quarto. O resultado remoto da execução, vinculado ao commit, é a evidência final da automação.
+Automation restores `renv.lock`, runs tests, checks simulated CSV reproduction, exercises both user workflows, renders the Quarto reports, and tests the application in a browser. The remote run associated with a commit is the final automation evidence.
 
-Ambiente de referência: Linux, R 4.5.0, Quarto 1.11.9. As dependências R estão em `renv.lock`, gerado a partir dos pacotes instalados. A restauração em instalação limpa é conferida no Actions. Não foi feita homologação de Windows/macOS nem validação regulatória ou metrológica completa.
+Reference environment: Linux, R 4.5.0, Quarto 1.11.9. R dependencies are recorded in `renv.lock` from installed packages. Restore in a clean environment is checked in Actions. Windows/macOS qualification and complete regulatory/metrological validation have not been performed.

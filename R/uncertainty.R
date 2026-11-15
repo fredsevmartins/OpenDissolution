@@ -5,12 +5,12 @@ propagate_analytical_uncertainty <- function(samples, calibration, comparison, d
   inputs <- c(signal_sd, dilution_cv, volume_cv, dose_cv, withdrawal_cv)
   if (length(inputs) != 5L || any(!is.finite(inputs)) || any(inputs < 0) ||
       length(draws) != 1L || !is.finite(draws) || draws < 100 || draws != as.integer(draws)) {
-    stop("Informe pelo menos 100 sorteios e incertezas finitas não negativas.")
+    stop("Specify at least 100 draws and finite nonnegative uncertainties.")
   }
   original <- quantify_samples(samples, calibration)
   zero <- original$audit[original$audit$time_min == 0, ]
   if (nrow(zero) && any(zero$sample_volume_ml != 0 | abs(zero$percent) > 1e-8)) {
-    stop("Na propagação, tempo zero deve representar condição inicial sem fármaco ou retirada.")
+    stop("For propagation, time zero must represent an initial condition without drug or withdrawal.")
   }
   raw_columns <- c("product", "batch", "unit", "time_min", "signal", "dilution_factor",
     "sample_volume_ml", "vessel_volume_ml", "dose_mg", "sampling_mode")
@@ -37,7 +37,7 @@ propagate_analytical_uncertainty <- function(samples, calibration, comparison, d
       coefs <- coef(calibration$fit)
       if (calibration_uncertainty) coefs <- coefs + as.vector(transform %*% rnorm(2))
       cdraw$intercept <- unname(coefs[1]); cdraw$slope <- unname(coefs[2])
-      if (cdraw$slope <= 0) stop("Inclinação não positiva em sorteio.")
+      if (cdraw$slope <= 0) stop("Nonpositive slope in a draw.")
       sample <- d
       if (signal_sd > 0) sample$signal <- sample$signal + rnorm(nrow(d), sd = signal_sd)
       sample$dilution_factor <- sample$dilution_factor * multiplier(nrow(d), dilution_cv)
@@ -60,8 +60,8 @@ propagate_analytical_uncertainty <- function(samples, calibration, comparison, d
     }
   }
   accepted <- is.finite(f2)
-  if (sum(accepted) < 0.9 * draws) stop("Mais de 10% dos sorteios inadmissíveis (",
-    sum(!accepted), "/", draws, "). Reveja faixa de calibração e hipóteses de incerteza.")
+  if (sum(accepted) < 0.9 * draws) stop("More than 10% of draws are inadmissible (",
+    sum(!accepted), "/", draws, "). Review the calibration range and uncertainty assumptions.")
   q <- t(apply(percentages[accepted, , drop = FALSE], 2, quantile, probs = c(.025, .5, .975), names = FALSE))
   profiles <- cbind(d[c("product", "batch", "unit", "time_min")],
     lower_95 = q[, 1], median = q[, 2], upper_95 = q[, 3])

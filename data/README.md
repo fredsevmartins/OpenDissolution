@@ -1,15 +1,15 @@
-# Dados
+# Data
 
-Cada arquivo contém **192 observações inteiramente simuladas**, dois produtos fictícios, 12 unidades por produto e oito tempos:
+Each file contains **192 entirely simulated observations**: two fictitious products, 12 units per product, and eight time points.
 
-| Arquivo | Teste simulado |
+| File | Simulated test product |
 |---|---|
-| `example_profiles.csv` | Velocidade próxima da referência |
-| `example_slow.csv` | Liberação mais lenta |
-| `example_variable.csv` | Maior dispersão entre unidades |
+| `example_profiles.csv` | Release rate close to the reference |
+| `example_slow.csv` | Slower release |
+| `example_variable.csv` | Greater between-unit dispersion |
 
-A referência é idêntica nos três arquivos. Os identificadores de lote começam com `SIM-`; não identificam medicamentos reais. Os tempos são 0, 5, 10, 15, 20, 30, 45 e 60 minutos.
+The reference is identical across the three files. Batch identifiers begin with `SIM-` and do not identify actual medicines. Time points are 0, 5, 10, 15, 20, 30, 45, and 60 minutes. Product labels are `Reference` and `Test`.
 
-Geração reproduzível em `scripts/generate_example.R`, semente 20261115, usando curvas de Weibull com variação individual de escala, forma e platô. A simulação não inclui ruído analítico adicional. Os parâmetros e as distribuições estão no [relatório demonstrativo](../examples/demonstration.qmd).
+Reproducible generation is in `scripts/generate_example.R`, seed 20261115, using Weibull curves with individual variation in scale, shape, and plateau. No additional analytical noise is included. Parameters and distributions are documented in the [demonstration report](../examples/demonstration.qmd).
 
-A variabilidade é construída e não foi calibrada em experimento real. Os resultados não são evidência de desempenho de medicamento. A entrada espera porcentagens acumuladas corrigidas, não concentrações brutas.
+Variability is constructed, not calibrated against a real experiment. Results do not establish medicine performance. Basic profile input expects corrected cumulative percentages, not raw concentrations; see `raw/` for the analytical-signal workflow.

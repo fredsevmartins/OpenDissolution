@@ -3,10 +3,10 @@ passed <- 0L
 check <- function(name, expr) { force(expr); passed <<- passed + 1L; cat("OK:", name, "\n") }
 expect_error <- function(expr, pattern) {
   e <- tryCatch({force(expr); NULL}, error = identity)
-  stopifnot(inherits(e, "error"), grepl(pattern, conditionMessage(e)))
+  stopifnot(inherits(e, "error"), grepl(pattern, conditionMessage(e), ignore.case = TRUE))
 }
 
-check("referências independentes de disprofas 0.2.1", {
+check("independent disprofas 0.2.1 reference values", {
   profiles <- read.csv("tests/fixtures/reference_profiles.csv", stringsAsFactors = FALSE)
   expected <- read.csv("tests/fixtures/reference_results.csv", stringsAsFactors = FALSE)
   for (i in seq_len(nrow(expected))) {
@@ -16,19 +16,19 @@ check("referências independentes de disprofas 0.2.1", {
               abs(actual["f2"] - expected$f2[i]) < 1e-10)
   }
 })
-check("CSV brasileiro preserva identificadores e decimais", {
+check("decimal-comma CSV preserves identifiers and decimals", {
   path <- tempfile(fileext = ".csv")
   writeLines(c('product;batch;unit;time_min;percent', 'R;001;002;5;12,5',
                'R;001;002;10;25,5'), path)
   d <- read_profiles(path, sep = ";", dec = ",")
   stopifnot(identical(d$batch, rep("001", 2)), identical(d$unit, rep("002", 2)),
             identical(d$percent, c(12.5, 25.5)))
-  expect_error(read_profiles(path, sep = ";", dec = "."), "Número inválido")
+  expect_error(read_profiles(path, sep = ";", dec = "."), "Invalid number")
   writeLines(c('product,product,unit,time_min,percent', 'R,R,U,5,12'), path)
-  expect_error(read_study_table(path), "duplicados")
+  expect_error(read_study_table(path), "duplicate")
   unlink(path)
 })
-check("cinética por unidade preserva falhas e não inventa intervalos", {
+check("unit kinetics preserve failures without inventing intervals", {
   d <- read_profiles("data/example_profiles.csv")
   fits <- fit_unit_kinetics(d, iterations = 100)
   stopifnot(nrow(fits$metrics) == 48, all(fits$metrics$status == "ok"),
@@ -38,10 +38,10 @@ check("cinética por unidade preserva falhas e não inventa intervalos", {
   failed <- fit_unit_kinetics(short, iterations = 100)
   stopifnot(all(failed$metrics$status != "ok"), !nrow(failed$summary))
 })
-check("advertências e metadados ficam no pacote de resultados", {
+check("warnings and metadata are included in the results bundle", {
   d <- read_profiles("data/example_profiles.csv")
   d$percent[d$time_min == 60] <- 102
-  study <- analyze_profiles(d, iterations = 100, metadata = list(title = "Estudo <script>alert(1)</script>"))
+  study <- analyze_profiles(d, iterations = 100, metadata = list(title = "Study <script>alert(1)</script>"))
   stopifnot(any(grepl("100", study$warnings)))
   folder <- tempfile()
   export_study(study, folder)
@@ -50,7 +50,7 @@ check("advertências e metadados ficam no pacote de resultados", {
     grepl("<svg", html, fixed = TRUE), !grepl('src="https://', html, fixed = TRUE),
     file.exists(file.path(folder, "unit_kinetics_summary.csv")),
     any(grepl("100", readLines(file.path(folder, "analysis-notes.txt")))))
-  expect_error(analyze_profiles(d, iterations = 100, metadata = list(title = c("A", "B"))), "Metadados")
+  expect_error(analyze_profiles(d, iterations = 100, metadata = list(title = c("A", "B"))), "Metadata")
   unlink(folder, recursive = TRUE)
 })
 
@@ -69,12 +69,12 @@ samples$dose_mg <- 100
 samples$sampling_mode <- "replacement"
 nominal <- quantify_samples(samples, cal)$profiles
 cmp <- compare_profiles(nominal, "R", "T")
-check("propagação com incertezas nulas reproduz exatamente o nominal", {
+check("propagation with zero uncertainties exactly reproduces nominal values", {
   u <- propagate_analytical_uncertainty(samples, cal, cmp, draws = 100, calibration_uncertainty = FALSE)
   stopifnot(max(abs(u$profiles$median - nominal$percent)) < 1e-10,
     max(abs(u$replicates$f2 - cmp$factors["f2"])) < 1e-10, u$summary$rejected == 0)
 })
-check("incerteza da dose preserva dependência temporal e RNG", {
+check("dose uncertainty preserves temporal dependence and RNG", {
   set.seed(41); before <- .Random.seed
   a <- propagate_analytical_uncertainty(samples, cal, cmp, draws = 100,
                                       calibration_uncertainty = FALSE, dose_cv = .05)
@@ -86,11 +86,11 @@ check("incerteza da dose preserva dependência temporal e RNG", {
   groups <- interaction(nominal$product, nominal$unit, drop = TRUE)
   stopifnot(all(vapply(split(ratios, groups), function(x) diff(range(x)) < 1e-10, logical(1))))
 })
-check("sorteios fora da faixa não são ocultados ou truncados", {
+check("out-of-range draws are neither hidden nor truncated", {
   expect_error(propagate_analytical_uncertainty(samples, cal, cmp, draws = 100, signal_sd = 100), "10%")
-  expect_error(propagate_analytical_uncertainty(samples, cal, cmp, draws = 10), "100 sorteios")
+  expect_error(propagate_analytical_uncertainty(samples, cal, cmp, draws = 10), "100 draws")
 })
-check("incerteza de calibração é compartilhada pelas amostras", {
+check("calibration uncertainty is shared across samples", {
   u <- propagate_analytical_uncertainty(samples, cal, cmp, draws = 100)
   stopifnot(u$summary$rejected == 0, any(u$profiles$upper_95 > u$profiles$lower_95))
   p <- u$profiles
@@ -105,26 +105,26 @@ check("incerteza de calibração é compartilhada pelas amostras", {
             file.exists(file.path(dir, "analytical_uncertainty_settings.csv")))
   unlink(dir, recursive = TRUE)
 })
-check("fluxos de usuário geram relatório autônomo e auditoria bruta", {
+check("user workflows generate a standalone report and raw audit", {
   dir <- tempfile()
   raw <- run_project("raw", "data/raw/samples.csv", dir, calibration_input = "data/raw/calibration.csv",
-    iterations = 100, metadata = list(title = "Teste bruto"))
+    iterations = 100, metadata = list(title = "Raw study test"))
   stopifnot(file.exists(file.path(dir, "report.html")), nrow(raw$study$data) == 192,
     file.exists(file.path(dir, "calibration_input.csv")), file.exists(file.path(dir, "samples_input.csv")))
   unlink(dir, recursive = TRUE)
 })
-check("exportação não mistura execuções nem deixa análise incompleta", {
+check("export does not mix runs or leave incomplete analysis", {
   parent <- tempfile(); dir.create(parent)
   target <- file.path(parent, "existing"); dir.create(target)
-  writeLines("preservar", file.path(target, "report.html"))
-  expect_error(run_project("profiles", "data/example_profiles.csv", target, iterations = 100), "nova ou vazia")
-  stopifnot(identical(readLines(file.path(target, "report.html")), "preservar"),
+  writeLines("preserve", file.path(target, "report.html"))
+  expect_error(run_project("profiles", "data/example_profiles.csv", target, iterations = 100), "new or empty")
+  stopifnot(identical(readLines(file.path(target, "report.html")), "preserve"),
             identical(list.files(target), "report.html"))
   bad <- file.path(parent, "bad.csv")
   writeLines("product,batch,unit,time_min,wrong\nR,B,U,5,10", bad)
-  expect_error(run_project("profiles", bad, file.path(parent, "failed"), iterations = 100), "obrigatórias")
+  expect_error(run_project("profiles", bad, file.path(parent, "failed"), iterations = 100), "Required columns")
   stopifnot(!dir.exists(file.path(parent, "failed")),
     !any(grepl("^\\.opendissolution-", list.files(parent, all.files = TRUE))))
   unlink(parent, recursive = TRUE)
 })
-cat(passed, "grupos de testes de produto passaram.\n")
+cat(passed, "product test groups passed.\n")

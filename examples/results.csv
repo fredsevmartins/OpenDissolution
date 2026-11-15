@@ -1,4 +1,4 @@
 "scenario","label","n_reference","n_test","times_min","f1","f2","lower_95","upper_95","implemented_checks","note"
-"proximos","Perfis próximos",12,12,"5;10;15;20;30",4.21349068150204,78.4280219194339,67.5662035407897,95.153823386536,TRUE,"Verificações implementadas atendidas; avaliar contexto."
-"lento","Liberação mais lenta",12,12,"5;10;15;20;30",36.8260777717917,32.7113027274543,31.2348739608585,34.3145300099385,TRUE,"Verificações implementadas atendidas; avaliar contexto."
-"variavel","Alta variabilidade",12,12,"5;10;15;20;30",8.26729743994831,62.5445928692896,38.5891060620008,87.9662486960353,FALSE,"CV ausente ou acima de 20% no primeiro tempo / 10% nos demais."
+"similar","Similar profiles",12,12,"5;10;15;20;30",4.21349068150204,78.4280219194339,67.5662035407897,95.153823386536,TRUE,"Implemented checks met; assess the context."
+"slow","Slower release",12,12,"5;10;15;20;30",36.8260777717917,32.7113027274543,31.2348739608585,34.3145300099385,TRUE,"Implemented checks met; assess the context."
+"variable","High variability",12,12,"5;10;15;20;30",8.26729743994831,62.5445928692896,38.5891060620008,87.9662486960353,FALSE,"CV is missing or exceeds 20% at the first time point / 10% at later time points."

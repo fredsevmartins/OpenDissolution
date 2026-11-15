@@ -1,6 +1,6 @@
 ---
-title: "Do sinal analítico ao perfil de dissolução"
-subtitle: "Calibração, diluição e balanço de massa com reposição do meio"
+title: "From analytical signal to dissolution profile"
+subtitle: "Calibration, dilution, and mass balance with medium replacement"
 author: "OpenDissolution"
 format:
   html:
@@ -9,7 +9,7 @@ format:
     css: report.css
     html-math-method: mathml
     number-sections: true
-    toc-title: "Neste exemplo"
+    toc-title: "In this example"
     fig-width: 9
     fig-height: 5
 execute:
@@ -26,149 +26,149 @@ raw <- run_raw_example()
 cal <- raw$calibration
 d <- raw$quantified$audit
 study <- raw$study
-fmt <- function(x, digits = 3) formatC(x, format = "f", digits = digits, decimal.mark = ",")
-table_pt <- function(x, digits = 4, ...) knitr::kable(x, digits = digits, row.names = FALSE,
-  format.args = list(decimal.mark = ","), ...)
+fmt <- function(x, digits = 3) formatC(x, format = "f", digits = digits, decimal.mark = ".")
+format_table <- function(x, digits = 4, ...) knitr::kable(x, digits = digits, row.names = FALSE,
+  format.args = list(decimal.mark = "."), ...)
 ```
 
-::: {.callout-important title="EXEMPLO INTEIRAMENTE SIMULADO"}
-Não houve leitura de instrumento ou ensaio de laboratório. A curva de calibração e os sinais foram gerados por computador. O fluxo demonstra a consistência dos cálculos; não valida método analítico ou produto farmacêutico.
+::: {.callout-important title="ENTIRELY SIMULATED EXAMPLE"}
+No instrument readings or laboratory experiments were performed. Calibration and signals were computer-generated. The workflow demonstrates calculation consistency, not analytical method or pharmaceutical product validation.
 :::
 
-# Objetivo e escopo
+# Objective and scope
 
-Reconstruir a porcentagem acumulada dissolvida a partir de sinais analíticos, conservando uma trilha de auditoria que permita conferir cada transformação. O cenário utiliza 12 unidades de referência e 12 de teste, acompanhadas em oito tempos de 0 a 60 minutos.
+Reconstruct cumulative percentage dissolved from analytical signals while retaining an audit trail for every transformation. The scenario uses 12 reference and 12 test units at eight times from 0 to 60 minutes.
 
-| Etapa | Entrada | Resultado |
+| Stage | Input | Output |
 |---|---|---|
-| Calibração | Concentrações conhecidas e sinais dos padrões | Intercepto, inclinação e resíduos |
-| Quantificação | Sinal da alíquota preparada | Concentração da alíquota em mg/mL |
-| Diluição | Fator total de preparo | Concentração no vaso em mg/mL |
-| Balanço de massa | Concentração, volumes e coletas anteriores | Massa acumulada liberada em mg |
-| Normalização | Massa acumulada e dose nominal | Porcentagem acumulada dissolvida |
-| Análise de perfis | Porcentagens por unidade e tempo | Estatística descritiva e f₁/f₂ |
+| Calibration | Known concentrations and standard signals | Intercept, slope, and residuals |
+| Quantification | Prepared aliquot signal | Aliquot concentration in mg/mL |
+| Dilution | Total preparation factor | Vessel concentration in mg/mL |
+| Mass balance | Concentration, volumes, and previous samples | Cumulative released mass in mg |
+| Normalization | Cumulative mass and nominal dose | Cumulative percentage dissolved |
+| Profile analysis | Percentages by unit and time | Descriptive statistics and f₁/f₂ |
 
-# Condições numéricas do exemplo
+# Numerical conditions
 
-São adotados **900 mL** por vaso, **100 mg** de dose nominal por unidade e retiradas de **5 mL** em cada tempo positivo. Cada retirada é reposta imediatamente com igual volume de meio sem fármaco. O tempo zero representa a condição inicial simulada e não envolve retirada.
+Assume **900 mL** per vessel, **100 mg** nominal dose per unit, and **5 mL** withdrawn at each positive time. Each withdrawal is immediately replaced with an equal volume of drug-free medium. Time zero represents a simulated initial condition without withdrawal.
 
-O fator total de diluição é **5** até 10 min e **10** nos tempos seguintes. O fator é o multiplicador necessário para voltar da concentração da alíquota preparada à concentração no vaso. Os volumes e a dose são conhecidos sem incerteza neste exemplo.
+Total dilution factor is **5** through 10 min and **10** thereafter. It multiplies prepared aliquot concentration to recover vessel concentration. Volumes and dose are treated as known without uncertainty in this example.
 
-O cálculo pressupõe mistura homogênea e ausência de evaporação, degradação, adsorção, interferência e alteração de volume além da amostragem/reposição. Aparato, meio, pH e rotação não foram simulados; estes números não constituem protocolo experimental recomendado.
+Calculations assume homogeneous mixing and no evaporation, degradation, adsorption, interference, or volume change beyond sampling/replacement. Apparatus, medium, pH, and rotation speed were not simulated; these numbers are not a recommended experimental protocol.
 
-# Calibração: sinal versus concentração
+# Calibration: signal versus concentration
 
-Foram geradas três leituras em cada um de seis níveis: 0; 0,005; 0,010; 0,015; 0,020 e 0,025 mg/mL. A relação geradora é $A = 0{,}012 + 24c$, com perturbações balanceadas de −0,0004, 0 e +0,0004 UA por nível. O ajuste utiliza mínimos quadrados ordinários, com intercepto livre e sem ponderação.
+Three readings were generated at six levels: 0, 0.005, 0.010, 0.015, 0.020, and 0.025 mg/mL. The generating relation is $A = 0.012 + 24c$, with balanced perturbations of −0.0004, 0, and +0.0004 AU per level. Fitting uses unweighted ordinary least squares with a free intercept.
 
 ```{r}
 #| label: calibration-metrics
 metrics <- cal$metrics
-names(metrics) <- c("Intercepto (UA)", "Inclinação (UA·mL/mg)", "R²", "DP residual (UA)",
-                   "n", "Mínimo (mg/mL)", "Máximo (mg/mL)")
-table_pt(metrics, digits = 7)
+names(metrics) <- c("Intercept (AU)", "Slope (AU·mL/mg)", "R²", "Residual SD (AU)",
+                   "n", "Minimum (mg/mL)", "Maximum (mg/mL)")
+format_table(metrics, digits = 7)
 ```
 
 ```{r}
 #| label: fig-calibration
 #| fig-width: 10
 #| fig-height: 4.5
-#| fig-alt: "Dois painéis com os padrões e a reta de calibração, e os resíduos por concentração."
-#| fig-cap: "Padrões sintéticos e resíduos da regressão. As leituras por concentração podem se sobrepor na escala do gráfico."
+#| fig-alt: "Two panels showing standards and the calibration line, and residuals by concentration."
+#| fig-cap: "Synthetic standards and regression residuals. Readings at each concentration may overlap at this scale."
 old <- par(mfrow = c(1, 2), mar = c(4.5, 4.5, 2.5, 1))
 diag <- cal$diagnostics
 plot(diag$concentration_mg_ml, diag$signal, pch = 19, col = "#0072B2",
-     xlab = "Concentração (mg/mL)", ylab = "Sinal (UA)", main = "Calibração")
+     xlab = "Concentration (mg/mL)", ylab = "Signal (AU)", main = "Calibration")
 abline(cal$fit, col = "#D55E00", lwd = 2)
 plot(diag$concentration_mg_ml, diag$residual_signal, pch = 19, col = "#0072B2",
-     xlab = "Concentração (mg/mL)", ylab = "Resíduo (UA)", main = "Resíduos")
+     xlab = "Concentration (mg/mL)", ylab = "Residual (AU)", main = "Residuals")
 abline(h = 0, lty = 2)
 par(old)
 ```
 
-A inclinação calculada foi **`r fmt(cal$slope, 6)` UA·mL/mg** e o intercepto foi **`r fmt(cal$intercept, 6)` UA**. O R² elevado é esperado por construção; não demonstra seletividade, exatidão, precisão ou adequação do modelo. A faixa inclui um branco simulado, mas não se afirma que concentrações arbitrariamente próximas de zero possam ser quantificadas em laboratório: limite de quantificação não foi estabelecido.
+Estimated slope was **`r fmt(cal$slope, 6)` AU·mL/mg** and intercept **`r fmt(cal$intercept, 6)` AU**. High R² is expected by construction, not evidence of selectivity, accuracy, precision, or model suitability. The range includes a simulated blank; this does not imply that arbitrarily low concentrations can be quantified experimentally. A quantification limit has not been established.
 
-# Quantificação e correção das diluições
+# Quantification and dilution correction
 
-Para um sinal de amostra $A_i$, a concentração da alíquota preparada é:
+For sample signal $A_i$, prepared aliquot concentration is:
 
-$$c_{\text{alíquota},i}=\frac{A_i-a}{b}.$$
+$$c_{\text{aliquot},i}=\frac{A_i-a}{b}.$$
 
-Com fator total de diluição $D_i$:
+With total dilution factor $D_i$:
 
-$$c_{\text{vaso},i}=D_i\,c_{\text{alíquota},i}.$$
+$$c_{\text{vessel},i}=D_i\,c_{\text{aliquot},i}.$$
 
-Os símbolos $a$ e $b$ representam intercepto e inclinação. A rotina verifica a faixa de calibração **na alíquota preparada**, antes de aplicar o fator de diluição. Sinais que impliquem concentração fora da faixa são rejeitados; não ocorre extrapolação ou truncamento automático. Apenas erros de ponto flutuante minúsculos no zero físico são neutralizados.
+$a$ and $b$ denote intercept and slope. Calibration range is checked **on the prepared aliquot**, before dilution correction. Signals implying an out-of-range concentration are rejected without automatic extrapolation or truncation. Only negligible floating-point errors at physical zero are neutralized.
 
-# Balanço de massa com reposição imediata
+# Mass balance with immediate replacement
 
-Como o vaso volta ao volume $V$ após cada coleta, a massa acumulada liberada até o tempo $i$ é a massa presente no vaso mais a massa removida anteriormente:
+Because the vessel returns to volume $V$ after each sample, cumulative released mass at time $i$ is current vessel mass plus previously withdrawn mass:
 
-$$M_i=V\,c_{\text{vaso},i}+\sum_{j=1}^{i-1}v_j\,c_{\text{vaso},j},\qquad Q_i=100\frac{M_i}{m_0}.$$
+$$M_i=V\,c_{\text{vessel},i}+\sum_{j=1}^{i-1}v_j\,c_{\text{vessel},j},\qquad Q_i=100\frac{M_i}{m_0}.$$
 
-$v_j$ é o volume retirado na coleta $j$ e $m_0$ é a dose nominal. A amostra do próprio tempo $i$ não entra na soma de retiradas anteriores, pois já está incluída na massa do vaso nesse instante. As unidades são mg/mL, mL e mg; não se misturam mg com µg sem conversão explícita.
+$v_j$ is the volume withdrawn at time $j$, and $m_0$ is nominal dose. The current sample $i$ is not included in the previous-withdrawal sum because it is already part of vessel mass at that instant. Units are mg/mL, mL, and mg; do not mix mg and µg without explicit conversion.
 
-## Auditoria de uma unidade
+## Audit of one unit
 
 ```{r}
 #| label: unit-audit
-u <- d[d$product == "Referencia" & d$unit == "U01", ]
+u <- d[d$product == "Reference" & d$unit == "U01", ]
 view <- u[c("time_min", "signal", "dilution_factor", "aliquot_concentration_mg_ml",
             "vessel_concentration_mg_ml", "mass_in_vessel_mg", "removed_before_mg", "percent")]
-names(view) <- c("Tempo (min)", "Sinal (UA)", "Diluição", "Alíquota (mg/mL)",
-                 "Vaso (mg/mL)", "No vaso (mg)", "Retirado antes (mg)", "Acumulado (%)")
-table_pt(view, digits = 5)
+names(view) <- c("Time (min)", "Signal (AU)", "Dilution", "Aliquot (mg/mL)",
+                 "Vessel (mg/mL)", "In vessel (mg)", "Previously withdrawn (mg)", "Cumulative (%)")
+format_table(view, digits = 5)
 ```
 
-A coluna “Retirado antes” mostra o efeito acumulado da amostragem. Sem essa parcela, a porcentagem seria subestimada. O arquivo completo `quantification_audit.csv` contém ainda a massa acumulada e todos os campos de entrada para as 24 unidades.
+“Previously withdrawn” shows the cumulative sampling effect. Omitting that term would underestimate the percentage. The complete `quantification_audit.csv` also includes cumulative mass and all inputs for all 24 units.
 
-## Conferência independente simples
+## Simple independent check
 
-Uma unidade fictícia adicional permite conferir a fórmula à mão: com 100 mL no vaso, dose de 100 mg, concentração de 0,1; 0,2; 0,3 mg/mL e retiradas de 10 mL com reposição, obtêm-se **10%; 21%; 33%**. Na terceira coleta, há 30 mg no vaso e 3 mg retirados antes. Esse caso é testado com uma calibração de intercepto 2 e inclinação 3, incluindo diluição por fator 2.
+An additional fictitious unit permits a manual check: with a 100 mL vessel, 100 mg dose, concentrations of 0.1, 0.2, and 0.3 mg/mL, and 10 mL withdrawals with replacement, results are **10%, 21%, and 33%**. At the third sample, 30 mg remains in the vessel and 3 mg was previously withdrawn. Tests use a calibration intercept of 2 and slope of 3, including dilution factor 2.
 
-# Perfis reconstruídos e comparação
+# Reconstructed profiles and comparison
 
 ```{r}
 #| label: fig-reconstructed
-#| fig-alt: "Perfis individuais e médios de referência e teste reconstruídos dos sinais simulados após diluição e correção de amostragem."
-#| fig-cap: "Porcentagem acumulada calculada dos sinais sintéticos. Barras: ±1 desvio padrão; linhas claras: unidades."
-plot_profiles(study$data, study$summary, "Perfis reconstruídos dos sinais analíticos")
+#| fig-alt: "Individual and mean reference/test profiles reconstructed from simulated signals after dilution and sampling correction."
+#| fig-cap: "Cumulative percentage calculated from synthetic signals. Bars: ±1 standard deviation; light lines: units."
+plot_profiles(study$data, study$summary, "Profiles reconstructed from analytical signals")
 ```
 
 ```{r}
 cmp <- study$comparison
-table_pt(data.frame(f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"]),
+format_table(data.frame(f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"]),
   bootstrap_lower_95 = study$bootstrap$summary$lower_95,
   bootstrap_upper_95 = study$bootstrap$summary$upper_95))
 ```
 
-Os tempos usados são **`r paste(cmp$used_times, collapse = ', ')` min**. As verificações implementadas de f₂ foram **`r if (cmp$eligible) 'atendidas' else 'não atendidas'`**. O procedimento seleciona até o primeiro ponto em que qualquer média supera 85% e verifica tamanho de amostra, número de tempos e CV. As regras completas e suas limitações estão no README.
+Selected times are **`r paste(cmp$used_times, collapse = ', ')` min**. Implemented f₂ checks were **`r if (cmp$eligible) 'met' else 'not met'`**. Selection includes points through the first where either mean exceeds 85%; checks cover sample size, time-point count, and CV. Full rules and limitations are in the README.
 
-O bootstrap usa 2.000 reamostragens de unidades, semente 2026, com tempos fixos. Ele **não propaga a incerteza da calibração, do preparo, da dose ou dos volumes**. Portanto, o intervalo não representa a incerteza metrológica total da quantificação e não é um critério regulatório de aceitação.
+Bootstrap uses 2,000 unit resamples, seed 2026, at fixed times. It **does not propagate calibration, preparation, dose, or volume uncertainty**. Therefore, this interval does not describe total metrological quantification uncertainty and is not a regulatory acceptance criterion.
 
-# Origem dos sinais e verificação da reconstrução
+# Signal generation and reconstruction verification
 
-O gerador parte das curvas sintéticas do cenário de perfis próximos. Um balanço de massa inverso produz as concentrações compatíveis com 900 mL e as retiradas especificadas. A concentração é dividida pelo fator de diluição e convertida em sinal; adiciona-se uma perturbação determinística de amplitude máxima 0,00015 UA nos tempos positivos. Os sinais são arredondados a oito casas.
+The generator starts from synthetic curves in the similar-profile scenario. An inverse mass balance produces concentrations consistent with 900 mL and the specified withdrawals. Concentration is divided by dilution factor and converted to signal; positive times receive a deterministic perturbation with maximum amplitude 0.00015 AU. Signals are rounded to eight decimals.
 
 ```{r}
 truth <- read_profiles("data/example_profiles.csv")
 error <- study$data$percent - truth$percent
-table_pt(data.frame(maximum_absolute_error_pp = max(abs(error)), rmse_pp = sqrt(mean(error^2))), digits = 6)
+format_table(data.frame(maximum_absolute_error_pp = max(abs(error)), rmse_pp = sqrt(mean(error^2))), digits = 6)
 ```
 
-A reconstrução é comparada aos percentuais originais conhecidos. Essa concordância demonstra consistência numérica sob as hipóteses geradoras; não é validação independente contra ensaio real. O erro determinístico não pretende representar uma distribuição de ruído de instrumento.
+Reconstruction is compared against known original percentages. Agreement demonstrates numerical consistency under the generating assumptions, not independent validation against an actual experiment. The deterministic error does not represent an instrument-noise distribution.
 
-# Limites e decisões para dados reais
+# Limitations and decisions for actual data
 
-- Somente retiradas com **reposição imediata por meio sem fármaco** são suportadas; o modo precisa constar explicitamente em cada linha como `replacement`.
-- Volume do vaso e dose precisam permanecer constantes dentro de cada unidade; volumes de amostra podem variar entre coletas.
-- A calibração usa um único modelo linear não ponderado e assume concentrações dos padrões conhecidas. R² não é critério automático de aceitação.
-- Recuperação analítica, estabilidade, seletividade, filtros, limites de quantificação e incertezas de preparo precisam de avaliação experimental externa.
-- A dose usada é a nominal informada; a rotina não substitui automaticamente por resultado de teor.
-- A entrada exige uma linha por unidade/tempo. Replicatas instrumentais de amostra devem ser tratadas segundo o protocolo antes da importação; não podem ser confundidas com unidades independentes.
+- Only withdrawals with **immediate replacement using drug-free medium** are supported; every row must explicitly specify `replacement`.
+- Vessel volume and dose must remain constant per unit; sample volumes may vary across times.
+- Calibration is one unweighted linear model with known standard concentrations. R² is not automatic acceptance.
+- Analytical recovery, stability, selectivity, filters, quantification limits, and preparation uncertainty need external experimental assessment.
+- Dose is nominal as supplied, not automatically replaced by an assay result.
+- Input requires one row per unit/time. Process instrument replicates according to the protocol before import; they are not independent units.
 
-# Reproduzir
+# Reproduce
 
-Na raiz do repositório:
+From the repository root:
 
 ```bash
 Rscript scripts/generate_example.R
@@ -178,15 +178,15 @@ Rscript scripts/run_raw_example.R
 quarto render examples/raw-concentrations.qmd
 ```
 
-Os arquivos de entrada estão em `data/raw/`. Os resultados ficam em `outputs/raw-example/`, incluindo calibração, balanço de massa, perfis reconstruídos, procedência com hashes MD5 e análise dos perfis. O núcleo usa R base; a renderização requer Quarto, `knitr` e `rmarkdown`.
+Inputs are in `data/raw/`. Results are in `outputs/raw-example/`: calibration, mass balance, reconstructed profiles, MD5 provenance, and profile analysis. Core calculations use base R; rendering requires Quarto, `knitr`, and `rmarkdown`.
 
-## Referências
+## References
 
-- ICH. [Quality Guidelines](https://www.ich.org/page/quality-guidelines): Q2(R2) e Q14 para validação e desenvolvimento de procedimentos analíticos; consultar documentos e aplicabilidade.
+- ICH. [Quality Guidelines](https://www.ich.org/page/quality-guidelines): Q2(R2) and Q14 for analytical procedure validation/development; check documents and applicability.
 - FDA. [Dissolution Testing of Immediate Release Solid Oral Dosage Forms](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/dissolution-testing-immediate-release-solid-oral-dosage-forms), 1997.
 - Costa P, Sousa Lobo JM. Modeling and comparison of dissolution profiles. *European Journal of Pharmaceutical Sciences*. 2001;13(2):123–133. [DOI](https://doi.org/10.1016/S0928-0987(01)00095-1).
 
-## Ambiente de execução
+## Execution environment
 
 ```{r}
 sessionInfo()

@@ -2,60 +2,61 @@ app_ui <- function() {
   tags <- shiny::tags
   shiny::fluidPage(
     tags$head(tags$link(rel = "stylesheet", href = "app.css")),
-    tags$header(class = "app-header", tags$div(tags$span(class = "eyebrow", "ANÁLISE FARMACOTÉCNICA"),
-      tags$h1("OpenDissolution"), tags$p("Do dado experimental ao relatório reproduzível.")),
+    tags$header(class = "app-header", tags$div(tags$span(class = "eyebrow", "PHARMACEUTICAL ANALYSIS"),
+      tags$h1("OpenDissolution"), tags$p("From experimental data to a reproducible report.")),
       tags$span(class = "version", paste("v", readLines("VERSION", warn = FALSE)))),
     tags$main(class = "workspace",
       tags$aside(class = "controls",
-        tags$h2("Configurar estudo"),
-        shiny::radioButtons("source", "Origem", c("Exemplo simulado" = "example", "Meus arquivos" = "upload")),
-        shiny::selectInput("mode", "Tipo de entrada", c("Porcentagens corrigidas" = "profiles", "Sinais analíticos + calibração" = "raw")),
+        tags$h2("Configure study"),
+        shiny::radioButtons("source", "Source", c("Simulated example" = "example", "My files" = "upload")),
+        shiny::selectInput("mode", "Input type", c("Corrected percentages" = "profiles", "Analytical signals + calibration" = "raw")),
         shiny::conditionalPanel("input.source == 'upload'",
-          shiny::fileInput("samples", "Perfis ou amostras (CSV)", accept = c(".csv", ".tsv", ".txt")),
+          shiny::fileInput("samples", "Profiles or samples (CSV)", accept = c(".csv", ".tsv", ".txt")),
           shiny::conditionalPanel("input.mode == 'raw'",
-            shiny::fileInput("calibration", "Padrões de calibração (CSV)", accept = c(".csv", ".tsv", ".txt"))),
-          shiny::selectInput("format", "Formato do arquivo", c("Vírgula / decimal ponto" = "csv", "Ponto e vírgula / decimal vírgula" = "csv2", "Tabulação / decimal ponto" = "tsv"))),
-        shiny::selectInput("reference", "Produto de referência", "Referencia"),
-        shiny::selectInput("test", "Produto teste", "Teste"),
-        shiny::textInput("title", "Título do estudo", "Estudo de dissolução"),
-        shiny::textAreaInput("protocol", "Protocolo e condições experimentais", rows = 3,
-          placeholder = "Produto, tipo de liberação, aparato, meio/pH, rotação, temperatura, volumes e identificação do protocolo."),
-        tags$details(tags$summary("Configurações estatísticas"),
-          shiny::numericInput("iterations", "Reamostragens de unidades", 1000, min = 100, max = 10000, step = 100),
-          shiny::numericInput("seed", "Semente do bootstrap", 2026, min = 0, max = 2147483646, step = 1)),
+            shiny::fileInput("calibration", "Calibration standards (CSV)", accept = c(".csv", ".tsv", ".txt"))),
+          shiny::selectInput("format", "File format", c("Comma / decimal point" = "csv", "Semicolon / decimal comma" = "csv2", "Tab / decimal point" = "tsv"))),
+        shiny::selectInput("reference", "Reference product", "Reference"),
+        shiny::selectInput("test", "Test product", "Test"),
+        shiny::textInput("title", "Study title", "Dissolution study"),
+        shiny::textAreaInput("protocol", "Protocol and experimental conditions", rows = 3,
+          placeholder = "Product, release type, apparatus, medium/pH, rotation speed, temperature, volumes, and protocol identifier."),
+        tags$details(tags$summary("Statistical settings"),
+          shiny::numericInput("iterations", "Unit resamples", 1000, min = 100, max = 10000, step = 100),
+          shiny::numericInput("seed", "Bootstrap seed", 2026, min = 0, max = 2147483646, step = 1)),
         shiny::conditionalPanel("input.mode == 'raw'",
-          tags$details(tags$summary("Propagação analítica opcional"),
-            shiny::checkboxInput("mc", "Executar simulação de incerteza", FALSE),
-            tags$p(class = "muted", "Use estimativas justificadas experimentalmente. A simulação é separada do bootstrap de unidades."),
-            shiny::numericInput("mc_draws", "Sorteios", 500, min = 100, max = 2000, step = 100),
-            shiny::numericInput("mc_seed", "Semente da simulação", 2027, min = 0, max = 2147483646, step = 1),
-            shiny::numericInput("signal_sd", "DP do sinal (UA)", 0, min = 0, step = 0.0001),
-            shiny::numericInput("dilution_cv", "Incerteza relativa da diluição (%)", 0, min = 0, max = 50, step = 0.1),
-            shiny::numericInput("volume_cv", "Incerteza relativa do vaso (%)", 0, min = 0, max = 50, step = 0.1),
-            shiny::numericInput("dose_cv", "Incerteza relativa da dose (%)", 0, min = 0, max = 50, step = 0.1),
-            shiny::numericInput("withdrawal_cv", "Incerteza relativa da retirada (%)", 0, min = 0, max = 50, step = 0.1))),
-        shiny::actionButton("analyze", "Executar análise", class = "btn-primary run-button"),
-        tags$p(class = "muted", "CSV UTF-8, até 25 MB. Uma linha por unidade e tempo. Os arquivos são processados nesta sessão local.")),
+          tags$details(tags$summary("Optional analytical propagation"),
+            shiny::checkboxInput("mc", "Run uncertainty simulation", FALSE),
+            tags$p(class = "muted", "Use experimentally justified estimates. This simulation is separate from the unit bootstrap."),
+            shiny::numericInput("mc_draws", "Draws", 500, min = 100, max = 2000, step = 100),
+            shiny::numericInput("mc_seed", "Simulation seed", 2027, min = 0, max = 2147483646, step = 1),
+            shiny::numericInput("signal_sd", "Signal SD (AU)", 0, min = 0, step = 0.0001),
+            shiny::numericInput("dilution_cv", "Relative dilution uncertainty (%)", 0, min = 0, max = 50, step = 0.1),
+            shiny::numericInput("volume_cv", "Relative vessel volume uncertainty (%)", 0, min = 0, max = 50, step = 0.1),
+            shiny::numericInput("dose_cv", "Relative dose uncertainty (%)", 0, min = 0, max = 50, step = 0.1),
+            shiny::numericInput("withdrawal_cv", "Relative withdrawal uncertainty (%)", 0, min = 0, max = 50, step = 0.1))),
+        shiny::actionButton("analyze", "Run analysis", class = "btn-primary run-button"),
+        tags$p(class = "muted", "UTF-8 CSV, up to 25 MB. One row per unit and time point. Files are processed in this local session.")),
       tags$section(class = "results",
         shiny::uiOutput("status"),
         shiny::uiOutput("downloads"),
         shiny::tabsetPanel(id = "tabs",
-          shiny::tabPanel("Perfis", shiny::plotOutput("profiles", height = "430px"), shiny::tableOutput("summary")),
-          shiny::tabPanel("Comparação", shiny::tableOutput("factors"), tags$h3("Tempos e variabilidade"),
-            shiny::tableOutput("times"), tags$h3("Bootstrap de unidades"), shiny::tableOutput("bootstrap")),
-          shiny::tabPanel("Cinética", tags$h3("Ajustes às médias"), shiny::tableOutput("kinetics"),
-            tags$h3("Parâmetros por unidade"), shiny::tableOutput("unit_summary"),
-            tags$p(class = "muted", "Assíntota fixa em 100%. Intervalos da média dos parâmetros: bootstrap das unidades ajustadas. Falhas ficam registradas; não prova mecanismo de liberação.")),
-          shiny::tabPanel("Quantificação", shiny::tableOutput("calibration_metrics"),
+          shiny::tabPanel("Profiles", shiny::plotOutput("profiles", height = "430px"), shiny::tableOutput("summary")),
+          shiny::tabPanel("Comparison", shiny::tableOutput("factors"), tags$h3("Time points and variability"),
+            shiny::tableOutput("times"), tags$h3("Unit bootstrap"), shiny::tableOutput("bootstrap")),
+          shiny::tabPanel("Kinetics", tags$h3("Fits to mean profiles"), shiny::tableOutput("kinetics"),
+            tags$h3("Parameters by unit"), shiny::tableOutput("unit_summary"),
+            tags$p(class = "muted", "Asymptote fixed at 100%. Parameter mean intervals bootstrap the fitted units. Failures are recorded; fits do not prove a release mechanism.")),
+          shiny::tabPanel("Quantification", shiny::tableOutput("calibration_metrics"),
             shiny::plotOutput("calibration_plot", height = "330px"),
-            tags$p(class = "muted", "Regressão linear com intercepto livre. Confira a faixa e os resíduos; R² não valida o método."),
+            tags$p(class = "muted", "Linear regression with a free intercept. Check the range and residuals; R² does not validate the method."),
             shiny::tableOutput("raw_audit")),
-          shiny::tabPanel("Incerteza analítica", shiny::tableOutput("mc_summary"),
-            tags$p(class = "muted", "Normais para calibração/sinal; lognormais para preparo/volumes/dose. Não combina reamostragem de unidades. Rejeições são contabilizadas; tempo zero é excluído apenas como condição inicial sem retirada.")),
-          shiny::tabPanel("Auditoria", shiny::tableOutput("provenance"), shiny::verbatimTextOutput("warnings"),
-            tags$h3("Formato esperado"), tags$pre("product,batch,unit,time_min,percent"),
-            tags$p("Modo bruto: acrescente signal, dilution_factor, sample_volume_ml, vessel_volume_ml, dose_mg e sampling_mode=replacement; omita percent. Padrões: concentration_mg_ml,signal."))))),
-    tags$footer("Uso exploratório. Não estabelece equivalência, aceitação regulatória ou validação analítica."))
+          shiny::tabPanel("Analytical uncertainty", shiny::tableOutput("mc_summary"),
+            tags$p(class = "muted", "Normal calibration/signal errors; lognormal preparation/volume/dose factors. Does not combine unit resampling. Rejections are counted; time zero is excluded only as an initial condition without withdrawal.")),
+          shiny::tabPanel("Audit", shiny::tableOutput("provenance"), shiny::verbatimTextOutput("warnings"),
+            tags$h3("Expected format"), tags$pre("product,batch,unit,time_min,percent"),
+            tags$p("Raw mode: include signal, dilution_factor, sample_volume_ml, vessel_volume_ml, dose_mg, and sampling_mode=replacement; omit percent. Standards: concentration_mg_ml,signal."))))),
+    tags$footer("Exploratory use. Does not establish equivalence, regulatory acceptance, or analytical validation."),
+    lang = "en")
 }
 
 app_server <- function(input, output, session) {
@@ -101,23 +102,23 @@ app_server <- function(input, output, session) {
     tryCatch({
       p <- paths()
       shiny::req(p$input)
-      if (input$mode == "raw" && is.null(p$calibration)) stop("Envie a tabela de calibração.")
+      if (input$mode == "raw" && is.null(p$calibration)) stop("Upload the calibration table.")
       if (input$iterations < 100 || input$iterations > 10000 ||
-          input$iterations != as.integer(input$iterations)) stop("Use de 100 a 10.000 reamostragens inteiras.")
+          input$iterations != as.integer(input$iterations)) stop("Use 100 to 10,000 integer resamples.")
       if (!is.finite(input$seed) || input$seed < 0 || input$seed > 2147483646 ||
-          input$seed != as.integer(input$seed)) stop("Semente deve ser um inteiro entre 0 e 2147483646.")
+          input$seed != as.integer(input$seed)) stop("Seed must be an integer between 0 and 2147483646.")
       uncertainty <- if (input$mode == "raw" && isTRUE(input$mc)) list(draws = input$mc_draws, seed = input$mc_seed,
         signal_sd = input$signal_sd, dilution_cv = input$dilution_cv / 100,
         volume_cv = input$volume_cv / 100, dose_cv = input$dose_cv / 100,
         withdrawal_cv = input$withdrawal_cv / 100) else NULL
-      if (!is.null(uncertainty) && (input$mc_draws > 2000 || input$mc_draws < 100)) stop("Use de 100 a 2.000 sorteios analíticos.")
+      if (!is.null(uncertainty) && (input$mc_draws > 2000 || input$mc_draws < 100)) stop("Use 100 to 2,000 analytical draws.")
       if (!is.null(uncertainty) && (!is.finite(input$mc_seed) || input$mc_seed < 0 ||
-          input$mc_seed > 2147483646 || input$mc_seed != as.integer(input$mc_seed))) stop("Semente da simulação inválida.")
-      value <- shiny::withProgress(message = "Analisando estudo", value = 0.2, {
+          input$mc_seed > 2147483646 || input$mc_seed != as.integer(input$mc_seed))) stop("Invalid simulation seed.")
+      value <- shiny::withProgress(message = "Analyzing study", value = 0.2, {
         run_project(input$mode, p$input, tempfile(tmpdir = work), input$reference, input$test,
           p$calibration, input$iterations, input$seed,
           metadata = list(title = input$title, protocol = input$protocol,
-            origin = if (input$source == "example") "Dados inteiramente simulados" else "Dados enviados pelo usuário",
+            origin = if (input$source == "example") "Entirely simulated data" else "User-supplied data",
             filename = if (input$source == "example") basename(p$input) else input$samples$name),
           sep = p$sep, dec = p$dec, uncertainty = uncertainty)
       })
@@ -126,23 +127,23 @@ app_server <- function(input, output, session) {
   })
   current <- shiny::reactive({
     shiny::req(result())
-    shiny::validate(shiny::need(identical(signature(), settings()), "Entradas alteradas: execute a análise novamente."))
+    shiny::validate(shiny::need(identical(signature(), settings()), "Inputs changed: run the analysis again."))
     result()
   })
   output$status <- shiny::renderUI({
     tags <- shiny::tags
     if (nzchar(error())) return(tags$div(class = "notice error", role = "alert", error()))
-    if (is.null(result())) return(tags$div(class = "notice", "Configure o estudo e clique em Executar análise. O exemplo usa dados inteiramente simulados."))
-    if (!identical(signature(), settings())) return(tags$div(class = "notice", "Entradas alteradas. Execute novamente para atualizar resultados e exportações."))
+    if (is.null(result())) return(tags$div(class = "notice", "Configure the study and click Run analysis. The example uses entirely simulated data."))
+    if (!identical(signature(), settings())) return(tags$div(class = "notice", "Inputs changed. Run again to update results and exports."))
     cmp <- current()$study$comparison
-    tags$div(class = "notice", tags$strong(if (cmp$eligible) "Verificações implementadas atendidas." else "Comparação apenas exploratória."),
-      tags$p(if (cmp$eligible) "Avalie o protocolo e as condições experimentais antes de interpretar o resultado." else paste(cmp$reasons, collapse = " ")),
+    tags$div(class = "notice", tags$strong(if (cmp$eligible) "Implemented checks met." else "Exploratory comparison only."),
+      tags$p(if (cmp$eligible) "Assess the protocol and experimental conditions before interpreting the result." else paste(cmp$reasons, collapse = " ")),
       tags$p(current()$study$metadata$origin))
   })
   output$downloads <- shiny::renderUI({
     shiny::req(current())
-    shiny::div(class = "downloads", shiny::downloadButton("report", "Relatório HTML"),
-      shiny::downloadButton("bundle", "Resultados completos (.zip)"))
+    shiny::div(class = "downloads", shiny::downloadButton("report", "HTML report"),
+      shiny::downloadButton("bundle", "Complete results (.zip)"))
   })
   output$profiles <- shiny::renderPlot({ r <- current(); plot_profiles(r$study$data, r$study$summary) })
   output$summary <- shiny::renderTable(display_table(current()$study$summary))
@@ -161,10 +162,10 @@ app_server <- function(input, output, session) {
     d <- cal$diagnostics
     old <- par(mfrow = c(1, 2), mar = c(4.5, 4.5, 2, 1)); on.exit(par(old))
     plot(d$concentration_mg_ml, d$signal, pch = 19, col = "#0072B2",
-      xlab = "Concentração (mg/mL)", ylab = "Sinal (UA)", main = "Calibração")
+      xlab = "Concentration (mg/mL)", ylab = "Signal (AU)", main = "Calibration")
     abline(cal$fit, col = "#D55E00", lwd = 2)
     plot(d$concentration_mg_ml, d$residual_signal, pch = 19, col = "#0072B2",
-      xlab = "Concentração (mg/mL)", ylab = "Resíduo (UA)", main = "Resíduos")
+      xlab = "Concentration (mg/mL)", ylab = "Residual (AU)", main = "Residuals")
     abline(h = 0, lty = 2)
   })
   output$raw_audit <- shiny::renderTable({ shiny::req(current()$raw); display_table(head(current()$raw$quantified$audit, 16), 5) })
@@ -172,7 +173,7 @@ app_server <- function(input, output, session) {
   output$provenance <- shiny::renderTable(display_table(current()$study$provenance))
   output$warnings <- shiny::renderText({
     w <- current()$study$warnings
-    if (length(w)) paste(w, collapse = "\n") else "Nenhuma advertência de dados registrada."
+    if (length(w)) paste(w, collapse = "\n") else "No data warnings recorded."
   })
   output$report <- shiny::downloadHandler(filename = function() "dissolution-report.html",
     content = function(file) file.copy(file.path(current()$output, "report.html"), file))

@@ -1,57 +1,49 @@
-# Estudo demonstrativo de dissolução
+# Dissolution demonstration study
 
-Este exemplo acompanha o percurso completo: pergunta científica → dados simulados → validação → perfis → condições de f₂ → incerteza → cinética → discussão. **Não há dados de laboratório ou medicamento comercial.**
+This example follows the complete workflow: scientific question → simulated data → validation → profiles → f₂ applicability → uncertainty → kinetics → discussion. **No laboratory data or commercial medicines are involved.**
 
-## Material disponível
+## Available material
 
-O [segundo estudo, do sinal à porcentagem](raw-concentrations.qmd), cobre calibração, diluições e correção de amostragem, com [HTML pronto](raw-concentrations.html) e [dados brutos documentados](../data/raw/README.md). Execute `Rscript scripts/run_raw_example.R` e `quarto render examples/raw-concentrations.qmd` a partir da raiz.
+The [second study, from signal to percentage](raw-concentrations.qmd), covers calibration, dilution, and sampling correction, with [ready-to-read HTML](raw-concentrations.html) and a [raw-data dictionary](../data/raw/README.md). From the root, run `Rscript scripts/run_raw_example.R` and `quarto render examples/raw-concentrations.qmd`.
 
-- [Relatório completo em HTML](demonstration.html): baixe com o botão **Raw/Download** do GitHub e abra no navegador. Gráficos e estilos estão incorporados; a visualização não depende de um servidor.
-- [Fonte Quarto](demonstration.qmd): método, código, resultados calculados e discussão.
-- [Síntese numérica](results.csv): precisão completa, tempos usados, intervalo bootstrap e condições verificadas.
-- [Figura comparativa](figures/profiles.png): visão dos três cenários.
+- [Complete HTML report](demonstration.html): download with GitHub's **Raw/Download** control and open in a browser. Figures and styles are embedded; no server is needed.
+- [Quarto source](demonstration.qmd): methods, code, computed results, and discussion.
+- [Numerical summary](results.csv): full precision, selected times, bootstrap interval, and implemented checks.
+- [Comparison figure](figures/profiles.png): overview of all three scenarios.
 
-![Perfis de dissolução simulados](figures/profiles.png)
+![Simulated dissolution profiles](figures/profiles.png)
 
-## Resultados que o exemplo permite discutir
+## Results to discuss
 
-| Cenário | f₁ | f₂ | Intervalo bootstrap percentil de 95% para f₂ | Condições verificadas |
+| Scenario | f₁ | f₂ | 95% percentile bootstrap interval for f₂ | Implemented checks |
 |---|---:|---:|---|---|
-| Perfis próximos | 4,21 | 78,43 | 67,57–95,15 | Atendidas |
-| Teste mais lento | 36,83 | 32,71 | 31,23–34,31 | Atendidas |
-| Alta variabilidade | 8,27 | 62,54 | 38,59–87,97 | Não atendidas: CV elevado |
+| Similar profiles | 4.21 | 78.43 | 67.57–95.15 | Met |
+| Slower test | 36.83 | 32.71 | 31.23–34.31 | Met |
+| High variability | 8.27 | 62.54 | 38.59–87.97 | Not met: excessive CV |
 
-Os tempos usados para os fatores são 5, 10, 15, 20 e 30 minutos nos três cenários. Os ajustes cinéticos usam todos os sete tempos positivos. A referência é compartilhada entre cenários, portanto não são três experimentos independentes.
+Factor calculations use 5, 10, 15, 20, and 30 minutes in all three scenarios. Kinetic fits use all seven positive times. The reference is shared across scenarios, so these are not three independent experiments.
 
-No cenário próximo, as médias diferem pouco em relação ao cenário lento. No cenário variável, o valor pontual do f₂ excede 50, mas a verificação de CV falha: sua interpretação convencional fica limitada. O intervalo bootstrap é exploratório em todos os casos e não constitui aceitação regulatória.
+Means differ less in the similar scenario than the slower one. In the variable scenario, point-estimate f₂ exceeds 50, but the CV check fails, limiting conventional interpretation. Bootstrap intervals are exploratory throughout and do not establish regulatory acceptance.
 
-## Reproduzir
+## Reproduce
 
-Na raiz do repositório, com R ≥ 4.2:
+From the repository root, after restoring the reference R environment:
 
 ```sh
-# Regenera os três CSVs com a semente documentada:
 Rscript scripts/generate_example.R
-# Valida fórmulas, exportação e comportamento dos cenários:
 Rscript tests/run_tests.R
-# Gera tabelas, PDFs, figura e síntese:
 Rscript scripts/run_example.R
-```
-
-Para o HTML, instale Quarto e execute no R `install.packages(c("knitr", "rmarkdown"))`. Depois:
-
-```sh
 quarto render examples/demonstration.qmd
 ```
 
-O script atualiza `examples/results.csv` e `examples/figures/profiles.png`. A renderização atualiza `examples/demonstration.html`. São os artefatos demonstrativos deliberadamente versionados; os arquivos extensos de cada análise ficam em `outputs/demonstration/`, ignorados pelo Git.
+The script updates `examples/results.csv` and `examples/figures/profiles.png`. Rendering updates `examples/demonstration.html`. These demonstration artifacts are deliberately version controlled; detailed analysis files go to `outputs/demonstration/`, ignored by Git.
 
-O GitHub Actions verifica a reprodução dos dados, executa os testes, renderiza os relatórios e disponibiliza o pacote de resultados como artefato **dissolution-demonstration** em cada execução bem-sucedida. Consulte [Actions](https://github.com/fredsevmartins/OpenDissolution/actions).
+GitHub Actions checks data reproducibility, runs tests, renders reports, and uploads the **dissolution-demonstration** artifact for successful runs. See [Actions](https://github.com/fredsevmartins/OpenDissolution/actions).
 
-## Rastreabilidade e limites
+## Traceability and limitations
 
-A geração usa semente 20261115, Mersenne–Twister e curvas de Weibull por unidade, com variação em escala, forma e platô. O bootstrap usa semente 2026 e 2.000 reamostragens de unidades completas. Não há ruído analítico adicional ou correção de retiradas nesta simulação; a variável de entrada já é porcentagem acumulada.
+Generation uses seed 20261115, Mersenne–Twister, and individual Weibull curves with variable scale, shape, and plateau. Bootstrap uses seed 2026 and 2,000 resamples of whole units. This profile simulation has no additional analytical noise or sampling correction; input is already cumulative percentage. The separate raw-signal study demonstrates that correction.
 
-Cada pasta de resultados contém `validated_input.csv`, `input_provenance.csv`, `comparison_times.csv`, tabelas de cinética, resíduos e `session-info.txt`. O HTML registra hashes MD5 das entradas e o ambiente usado na renderização. Hashes identificam arquivos, não validam sua qualidade científica.
+Each result directory contains `validated_input.csv`, `input_provenance.csv`, `comparison_times.csv`, kinetic tables, residuals, and `session-info.txt`. HTML records input MD5 hashes and the rendering environment. Hashes identify files, not scientific quality.
 
-Esses cenários ilustram comportamentos esperados por construção. Não estimam taxas de erro, poder estatístico, risco clínico ou desempenho regulatório. As referências e a discussão completa estão no relatório; o [roteiro científico](../docs/study-plan.md) orienta a transição para um protocolo real.
+Scenarios demonstrate behavior expected by construction. They do not estimate error rates, statistical power, clinical risk, or regulatory performance. Full references and discussion are in the report; the [scientific study plan](../docs/study-plan.md) supports the transition to an actual protocol.

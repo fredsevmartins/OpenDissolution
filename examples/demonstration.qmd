@@ -1,6 +1,6 @@
 ---
-title: "Dissolução farmacêutica: um estudo demonstrativo"
-subtitle: "Perfis próximos, liberação mais lenta e o efeito da variabilidade entre unidades"
+title: "Pharmaceutical dissolution: a demonstration study"
+subtitle: "Similar profiles, slower release, and the effect of between-unit variability"
 author: "OpenDissolution"
 format:
   html:
@@ -9,7 +9,7 @@ format:
     html-math-method: mathml
     css: report.css
     number-sections: true
-    toc-title: "Neste estudo"
+    toc-title: "In this study"
     code-tools: true
     fig-width: 9
     fig-height: 5
@@ -24,174 +24,174 @@ for (file in c("validation", "analysis", "models", "plotting", "pipeline", "exam
   source(file.path("R", paste0(file, ".R")), encoding = "UTF-8")
 }
 example <- run_examples()
-main <- example$studies$proximos
+main <- example$studies$similar
 cmp <- main$comparison
-fmt <- function(x, digits = 2) formatC(x, format = "f", digits = digits, decimal.mark = ",")
-table_pt <- function(x, digits = 2, ...) {
+fmt <- function(x, digits = 2) formatC(x, format = "f", digits = digits, decimal.mark = ".")
+format_table <- function(x, digits = 2, ...) {
   knitr::kable(x, digits = digits, row.names = FALSE,
-               format.args = list(decimal.mark = ","), ...)
+               format.args = list(decimal.mark = "."), ...)
 }
 ```
 
-::: {.callout-important title="DADOS INTEIRAMENTE SIMULADOS"}
-Nenhum medicamento, lote comercial ou resultado de laboratório foi utilizado. Os três cenários foram construídos para ensinar análise e interpretação. Os valores numéricos não são evidência de equivalência, qualidade ou desempenho clínico.
+::: {.callout-important title="ENTIRELY SIMULATED DATA"}
+No medicine, commercial batch, or laboratory result was used. All three scenarios were constructed to teach analysis and interpretation. Their values do not establish equivalence, quality, or clinical performance.
 :::
 
-# Resumo executivo
+# Executive overview
 
-Este exemplo investiga como a velocidade de liberação e a variabilidade entre unidades afetam a comparação de perfis de dissolução. Cada cenário contém **12 unidades de referência e 12 de teste**, acompanhadas em oito tempos, de 0 a 60 minutos. A referência é a mesma nos três cenários, que não constituem experimentos independentes.
+This example investigates how release rate and between-unit variability affect dissolution profile comparison. Each scenario contains **12 reference units and 12 test units**, measured at eight times from 0 to 60 minutes. All three scenarios share the same reference and are not independent experiments.
 
-No cenário de perfis próximos, o fator f₁ foi **`r fmt(cmp$factors['f1'])`** e o fator f₂ foi **`r fmt(cmp$factors['f2'])`**, com intervalo bootstrap percentil de 95% de **`r fmt(main$bootstrap$summary$lower_95)` a `r fmt(main$bootstrap$summary$upper_95)`**. As verificações implementadas para o uso convencional do f₂ foram **`r if (cmp$eligible) 'atendidas' else 'não atendidas'`**. O intervalo descreve incerteza sob a simulação e não é critério de aceitação regulatória.
+In the similar-profile scenario, f₁ was **`r fmt(cmp$factors['f1'])`** and f₂ was **`r fmt(cmp$factors['f2'])`**, with a 95% percentile bootstrap interval from **`r fmt(main$bootstrap$summary$lower_95)` to `r fmt(main$bootstrap$summary$upper_95)`**. The implemented conventional f₂ checks were **`r if (cmp$eligible) 'met' else 'not met'`**. The interval describes uncertainty under this simulation, not regulatory acceptance.
 
-O cenário lento permite examinar uma diferença deliberada de velocidade. O cenário variável demonstra por que um valor de f₂ isolado não basta quando a dispersão entre unidades é elevada.
+The slower scenario examines a deliberately introduced rate difference. The variable scenario demonstrates why an isolated f₂ value is insufficient when between-unit dispersion is high.
 
-# Pergunta e desenho demonstrativo
+# Question and demonstration design
 
-**Pergunta:** o procedimento consegue distinguir perfis próximos de uma liberação mais lenta e identificar quando a variabilidade limita a interpretação convencional do f₂?
+**Question:** can the procedure distinguish similar profiles from slower release and identify variability that limits conventional f₂ interpretation?
 
-| Elemento | Definição para este exemplo |
+| Element | Definition for this example |
 |---|---|
-| Contexto didático | Formulações fictícias de liberação imediata |
-| Amostragem | 12 unidades por produto, um lote fictício por produto |
-| Tempos | 0, 5, 10, 15, 20, 30, 45 e 60 min, definidos antes da comparação |
-| Medida | Porcentagem acumulada dissolvida |
-| Comparação principal | Referência versus teste com escala de liberação próxima |
-| Análises de contraste | Teste mais lento e teste com maior dispersão |
-| Condições experimentais | Não executadas: aparato, meio, pH, rotação e temperatura não foram simulados |
+| Educational context | Fictitious immediate-release formulations |
+| Sampling | 12 units per product, one fictitious batch per product |
+| Times | 0, 5, 10, 15, 20, 30, 45, and 60 min, fixed before comparison |
+| Measurement | Cumulative percentage dissolved |
+| Main comparison | Reference versus test with a similar release scale |
+| Contrasting analyses | Slower test and more variable test |
+| Experimental conditions | Not performed: apparatus, medium, pH, rotation speed, and temperature were not simulated |
 
-Em um estudo real, as condições experimentais, a dose, as condições sink e a validação analítica precisam ser especificadas e justificadas. Aqui, não se atribuem condições de laboratório a curvas geradas por computador.
+A real study must specify and justify experimental conditions, dose, sink conditions, and analytical validation. Laboratory conditions are not attributed to computer-generated curves here.
 
-# Como os dados foram gerados
+# How the data were generated
 
-Cada unidade segue a curva:
+Each unit follows:
 
 $$
 Q_i(t) = Q_{\infty,i}\left[1-\exp\left(-\left(\frac{t}{\alpha_i}\right)^{\beta_i}\right)\right].
 $$
 
-O parâmetro $\alpha$ tem unidade de minutos e controla a escala temporal; $\beta$ é adimensional. A escala individual é lognormal, a forma individual também é lognormal e o platô é uniforme entre 98% e 100%. Os parâmetros individuais são amostrados independentemente. A mesma unidade conserva seus parâmetros em todos os tempos, criando medidas repetidas coerentes.
+$\alpha$ is a time scale in minutes and $\beta$ is dimensionless. Individual scale and shape parameters are lognormal; plateau is uniform from 98% to 100%. Parameters are independently sampled. Each unit retains its parameters across times, producing coherent repeated measurements.
 
-| Produto/cenário | Mediana de α (min) | DP de log(α) | Mediana de β | DP de log(β) |
+| Product/scenario | Median α (min) | SD of log(α) | Median β | SD of log(β) |
 |---|---:|---:|---:|---:|
-| Referência compartilhada | 15,5 | 0,055 | 1,12 | 0,025 |
-| Teste próximo | 16,5 | 0,055 | 1,12 | 0,025 |
-| Teste lento | 30,0 | 0,055 | 1,12 | 0,025 |
-| Teste variável | 16,5 | 0,550 | 1,12 | 0,025 |
+| Shared reference | 15.5 | 0.055 | 1.12 | 0.025 |
+| Similar test | 16.5 | 0.055 | 1.12 | 0.025 |
+| Slower test | 30.0 | 0.055 | 1.12 | 0.025 |
+| Variable test | 16.5 | 0.550 | 1.12 | 0.025 |
 
-A semente é **20261115**, usando Mersenne–Twister, inversão para normais e amostragem por rejeição. Os percentuais são arredondados a quatro casas. Não há ruído analítico adicional, erro de diluição ou perdas por amostragem; portanto, as curvas são deliberadamente suaves. A variabilidade foi escolhida para fins didáticos, sem calibração em dados reais.
+Seed **20261115** uses Mersenne–Twister, inversion for normal sampling, and rejection-based discrete sampling. Percentages are rounded to four decimals. No additional analytical noise, dilution error, or sampling loss is included, so curves are intentionally smooth. Variability was chosen for teaching, without calibration against actual data.
 
-# Controle de qualidade e rastreabilidade
+# Quality control and traceability
 
-Os arquivos passam pela mesma validação usada para dados próprios: colunas obrigatórias, valores finitos, identificadores, unicidade de unidade/tempo e grade completa. Os dados não são suavizados nem truncados.
+Files undergo the same validation as user data: required columns, finite values, identifiers, unique unit/time observations, and complete time grids. Data are neither smoothed nor truncated.
 
 ```{r}
 #| label: input-audit
 audit <- do.call(rbind, lapply(seq_along(example$studies), function(i) {
   d <- example$studies[[i]]$data
-  data.frame(Cenário = example$scenarios$label[i], Observações = nrow(d),
-    Unidades = nrow(unique(d[c("product", "batch", "unit")])),
-    Tempos = length(unique(d$time_min)), Ausentes = sum(is.na(d)))
+  data.frame(Scenario = example$scenarios$label[i], Observations = nrow(d),
+    Units = nrow(unique(d[c("product", "batch", "unit")])),
+    Time_points = length(unique(d$time_min)), Missing = sum(is.na(d)))
 }))
-table_pt(audit, digits = 0)
+format_table(audit, digits = 0)
 ```
 
-Os arquivos de entrada e seus hashes MD5 estão no apêndice. O comando de reprodução exporta também uma cópia validada, os tempos selecionados, os resultados individuais do bootstrap, resíduos dos modelos e informações do ambiente.
+Input files and MD5 hashes appear in the appendix. Reproduction also exports a validated copy, selected times, individual bootstrap results, model residuals, and environment information.
 
-# Visão dos três cenários
+# Overview of the three scenarios
 
 ```{r}
 #| label: fig-scenarios
 #| fig-width: 13
 #| fig-height: 5
-#| fig-alt: "Três painéis na mesma escala: curvas próximas, teste mais lento e teste com ampla dispersão entre unidades. Azul representa referência; laranja representa teste."
-#| fig-cap: "Linhas claras: unidades; linhas fortes: médias; barras: ±1 desvio padrão. Os três cenários reutilizam a referência. Dados simulados."
+#| fig-alt: "Three panels on the same scale: similar curves, slower test, and test with wide between-unit dispersion. Blue is reference; orange is test."
+#| fig-cap: "Light lines: units; bold lines: means; bars: ±1 standard deviation. All scenarios reuse the reference. Simulated data."
 plot_example_panel(example)
 ```
 
-A escala vertical é a mesma nos três painéis. A dispersão do terceiro cenário aparece nas curvas individuais e nas barras; médias isoladas esconderiam parte dessa informação.
+All three panels share a vertical scale. Individual curves and bars expose dispersion in the third scenario that means alone would conceal.
 
-# Comparação principal: perfis próximos
+# Main comparison: similar profiles
 
-## Estatística descritiva
+## Descriptive statistics
 
 ```{r}
 #| label: descriptive
 s <- main$summary
-names(s) <- c("Produto", "Lote", "Tempo (min)", "n", "Média (%)", "DP (p.p.)", "CV (%)")
-table_pt(s)
+names(s) <- c("Product", "Batch", "Time (min)", "n", "Mean (%)", "SD (p.p.)", "CV (%)")
+format_table(s)
 ```
 
-O CV no tempo zero é indefinido porque a média é zero; por isso, aparece como ausente. O tempo zero não entra na comparação nem nos ajustes. As barras de desvio padrão representam dispersão entre unidades, não a precisão da média.
+CV at time zero is undefined because the mean is zero, so it is missing. Time zero is excluded from comparisons and fitting. SD bars describe between-unit dispersion, not the precision of the mean.
 
-## Seleção de tempos e condições verificadas
+## Time selection and implemented conditions
 
-A seleção conservadora encerra no primeiro tempo em que **qualquer média supera 85%**, incluindo esse ponto. Os tempos usados foram **`r paste(cmp$used_times, collapse = ', ')` min**. O protocolo de coleta permanece integralmente apresentado; a regra não serve para excluir pontos desfavoráveis.
+Conservative selection stops at the first time where **either mean exceeds 85%**, including that point. Selected times were **`r paste(cmp$used_times, collapse = ', ')` min**. The complete collection schedule remains visible; this rule is not a way to exclude unfavorable points.
 
 ```{r}
 #| label: selected-times
 selection <- cmp$selection
-selection$used <- ifelse(selection$used, "Sim", "Não")
-names(selection) <- c("Tempo (min)", "Média ref. (%)", "Média teste (%)", "CV ref. (%)", "CV teste (%)", "Usado")
-table_pt(selection)
+selection$used <- ifelse(selection$used, "Yes", "No")
+names(selection) <- c("Time (min)", "Reference mean (%)", "Test mean (%)", "Reference CV (%)", "Test CV (%)", "Used")
+format_table(selection)
 ```
 
-Verificam-se 12 unidades por produto, pelo menos três tempos positivos selecionados, CV de até 20% no primeiro tempo e até 10% nos demais usados. Estes são os critérios implementados; a validade do desenho, os tempos de coleta e a orientação regulatória exigem avaliação externa.
+Checks require 12 units per product, at least three selected positive times, CV up to 20% at the first time and 10% at later selected times. These are the implemented criteria; design validity, sampling times, and regulatory guidance require external assessment.
 
-## Fatores de diferença e similaridade
+## Difference and similarity factors
 
 $$
 f_1 = 100\frac{\sum_{j=1}^{m}|R_j-T_j|}{\sum_{j=1}^{m}R_j}, \qquad
 f_2 = 50\log_{10}\left[\frac{100}{\sqrt{1+\frac{1}{m}\sum_{j=1}^{m}(R_j-T_j)^2}}\right].
 $$
 
-$R_j$ e $T_j$ são médias percentuais nos mesmos tempos; $m$ é o número de tempos usados. O f₁ depende da escolha da referência. As faixas de f₁ entre 0 e 15 e f₂ entre 50 e 100 são frequentemente utilizadas, mas sua aplicação depende das condições do estudo.
+$R_j$ and $T_j$ are percentage means at matching times; $m$ is the number of selected times. f₁ depends on reference assignment. f₁ from 0 to 15 and f₂ from 50 to 100 are commonly used ranges, but applicability depends on study conditions.
 
-O f₁ de **`r fmt(cmp$factors['f1'])`** e o f₂ de **`r fmt(cmp$factors['f2'])`** descrevem a proximidade das médias neste conjunto sintético. Esse resultado não demonstra bioequivalência ou intercambialidade.
+f₁ **`r fmt(cmp$factors['f1'])`** and f₂ **`r fmt(cmp$factors['f2'])`** describe mean-profile proximity in this synthetic dataset. They do not demonstrate bioequivalence or interchangeability.
 
-## Incerteza por reamostragem
+## Resampling uncertainty
 
-Foram realizadas **2.000 reamostragens**, semente 2026. Cada reamostragem sorteia, com reposição, 12 unidades completas em cada produto, independentemente. Os tempos são mantidos na seleção original; o intervalo é condicional a essa seleção. O intervalo percentil de 95% foi **[`r fmt(main$bootstrap$summary$lower_95)`; `r fmt(main$bootstrap$summary$upper_95)`]**.
+**2,000 resamples** were performed with seed 2026. Each independently samples 12 complete units with replacement in each product. Times remain fixed from the original selection; the interval is conditional on that selection. The 95% percentile interval was **[`r fmt(main$bootstrap$summary$lower_95)`; `r fmt(main$bootstrap$summary$upper_95)`]**.
 
 ```{r}
 #| label: fig-bootstrap
-#| fig-alt: "Histograma do f₂ por reamostragem de unidades, com limites percentis de 95% indicados por linhas tracejadas."
-#| fig-cap: "Distribuição bootstrap do f₂ no cenário de perfis próximos; linhas tracejadas indicam os percentis de 2,5% e 97,5%."
+#| fig-alt: "Histogram of unit-bootstrap f₂ values with 95% percentile bounds shown as dashed lines."
+#| fig-cap: "Bootstrap f₂ distribution for similar profiles; dashed lines mark the 2.5th and 97.5th percentiles."
 hist(main$bootstrap$values$f2, breaks = 30, col = "#b8dfe7", border = "white",
-     main = "Incerteza exploratória do f₂", xlab = "f₂", ylab = "Frequência")
+     main = "Exploratory f₂ uncertainty", xlab = "f₂", ylab = "Frequency")
 abline(v = c(main$bootstrap$summary$lower_95, main$bootstrap$summary$upper_95),
        lty = 2, lwd = 2, col = "#0072B2")
 ```
 
-O procedimento não é um teste regulatório de aceitação. Mesmo um intervalo inteiramente acima de 50 não substitui a avaliação da aplicabilidade do método.
+This is not a regulatory acceptance test. Even an interval entirely above 50 does not replace assessment of method applicability.
 
-# Cinética e diagnóstico dos ajustes
+# Kinetics and fit diagnostics
 
-São ajustadas às médias todas as observações positivas (inclusive as que ficam fora do f₂): primeira ordem e Weibull, com assíntota fixada em 100%. O gerador usa platôs entre 98% e 100%, logo existe uma pequena incompatibilidade intencional entre geração e ajuste.
+All positive-time mean observations are fitted, including those excluded from f₂: first order and Weibull, with asymptote fixed at 100%. The generator uses plateaus from 98% to 100%, intentionally introducing a small mismatch between generation and fitting.
 
 ```{r}
 #| label: kinetics
 metrics <- main$kinetics$metrics
-names(metrics) <- c("Produto", "Modelo", "Tempos", "RMSE (p.p.)", "AIC", "Estado")
-table_pt(metrics, digits = 3)
+names(metrics) <- c("Product", "Model", "Time points", "RMSE (p.p.)", "AIC", "Status")
+format_table(metrics, digits = 3)
 parameters <- main$kinetics$parameters
-names(parameters) <- c("Produto", "Modelo", "Parâmetro", "Estimativa")
-table_pt(parameters, digits = 5)
+names(parameters) <- c("Product", "Model", "Parameter", "Estimate")
+format_table(parameters, digits = 5)
 ```
 
-No modelo de primeira ordem, $k$ está em min⁻¹. No Weibull, $\alpha$ está em minutos e $\beta$ é adimensional. Compare AIC apenas dentro do mesmo produto e com as mesmas observações; o menor AIC favorece um ajuste relativo, não prova um mecanismo físico.
+First-order $k$ is in min⁻¹; Weibull $\alpha$ is in minutes and $\beta$ is dimensionless. Compare AIC only within a product and for the same observations. Lower AIC favors a relative fit, not proof of a physical mechanism.
 
 ```{r}
 #| label: fig-kinetic-diagnostics
 #| fig-width: 10
 #| fig-height: 7
-#| fig-alt: "Quatro painéis com médias e ajustes de primeira ordem e Weibull para referência e teste, e respectivos resíduos ao longo do tempo."
-#| fig-cap: "Médias observadas e ajustadas (linha superior); resíduos em pontos percentuais (linha inferior). Dados simulados do cenário principal."
+#| fig-alt: "Four panels showing reference/test means, first-order and Weibull fits, and corresponding residuals over time."
+#| fig-cap: "Observed and fitted means (top row); residuals in percentage points (bottom row). Simulated main-scenario data."
 old <- par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
 models <- c(first_order = "#0072B2", weibull = "#D55E00")
-for (product in c("Referencia", "Teste")) {
+for (product in c("Reference", "Test")) {
   s <- main$summary[main$summary$product == product & main$summary$time_min > 0, ]
-  plot(s$time_min, s$mean, pch = 19, ylim = c(0, 105), xlab = "Tempo (min)",
-       ylab = "Dissolvido (%)", main = product)
+  plot(s$time_min, s$mean, pch = 19, ylim = c(0, 105), xlab = "Time (min)",
+       ylab = "Dissolved (%)", main = product)
   for (model in names(models)) {
     r <- main$kinetics$residuals
     r <- r[r$product == product & r$model == model, ]
@@ -201,9 +201,9 @@ for (product in c("Referencia", "Teste")) {
 }
 res <- main$kinetics$residuals
 lim <- max(abs(res$residual), 0.1)
-for (product in c("Referencia", "Teste")) {
-  plot(NA, xlim = range(res$time_min), ylim = c(-lim, lim), xlab = "Tempo (min)",
-       ylab = "Observado − ajustado (p.p.)", main = paste("Resíduos:", product))
+for (product in c("Reference", "Test")) {
+  plot(NA, xlim = range(res$time_min), ylim = c(-lim, lim), xlab = "Time (min)",
+       ylab = "Observed − fitted (percentage points)", main = paste("Residuals:", product))
   abline(h = 0, lty = 2, col = "grey50")
   for (model in names(models)) {
     r <- res[res$product == product & res$model == model, ]
@@ -213,33 +213,33 @@ for (product in c("Referencia", "Teste")) {
 par(old)
 ```
 
-Como os dados foram gerados por Weibull, seu bom desempenho é esperado por construção e não valida o modelo em laboratório. Os ajustes usam médias sem ponderação e não modelam correlação temporal ou efeitos entre unidades; AIC e RMSE são diagnósticos exploratórios. Inspecione padrões sistemáticos nos resíduos antes de interpretar parâmetros.
+Because data were generated with Weibull curves, good Weibull performance is expected by construction and does not validate a laboratory model. Fits use unweighted means and do not model temporal correlation or between-unit effects; AIC/RMSE are exploratory diagnostics. Inspect systematic residual patterns before interpreting parameters.
 
-# O que os cenários de contraste ensinam
+# What the contrasting scenarios teach
 
 ```{r}
 #| label: scenario-results
 results <- example$results[c("label", "f1", "f2", "lower_95", "upper_95", "implemented_checks")]
-results$implemented_checks <- ifelse(results$implemented_checks, "Atendidas", "Não atendidas")
-names(results) <- c("Cenário", "f₁", "f₂", "IC 95% inferior", "IC 95% superior", "Verificações")
-table_pt(results)
+results$implemented_checks <- ifelse(results$implemented_checks, "Met", "Not met")
+names(results) <- c("Scenario", "f₁", "f₂", "Lower 95% CI", "Upper 95% CI", "Checks")
+format_table(results)
 ```
 
-**Liberação mais lenta.** A mediana geradora de $\alpha$ passa de 15,5 para 30 min. O f₂ observado é **`r fmt(example$studies$lento$comparison$factors['f2'])`**. A diferença foi introduzida deliberadamente; não deve ser interpretada como medida de risco clínico. Os tempos usados seguem a mesma regra conservadora, encerrada pelo primeiro produto que supera 85%.
+**Slower release.** Generating median $\alpha$ increases from 15.5 to 30 min. Observed f₂ is **`r fmt(example$studies$slow$comparison$factors['f2'])`**. The difference was deliberately introduced and is not a measure of clinical risk. Times follow the same conservative rule, ending when the first product exceeds 85%.
 
-**Alta variabilidade.** A dispersão logarítmica de $\alpha$ no teste aumenta dez vezes em relação ao cenário próximo. O f₂ observado é **`r fmt(example$studies$variavel$comparison$factors['f2'])`**, mas as verificações são **`r if (example$studies$variavel$comparison$eligible) 'atendidas' else 'não atendidas'`**. Motivo registrado: **`r paste(example$studies$variavel$comparison$reasons, collapse = ' ')`**. O bootstrap continua sendo um resumo exploratório e não elimina essa limitação.
+**High variability.** Test log-scale dispersion of $\alpha$ increases tenfold relative to the similar scenario. Observed f₂ is **`r fmt(example$studies$variable$comparison$factors['f2'])`**, but implemented checks are **`r if (example$studies$variable$comparison$eligible) 'met' else 'not met'`**. Recorded reason: **`r paste(example$studies$variable$comparison$reasons, collapse = ' ')`**. Bootstrap remains exploratory and does not remove this limitation.
 
-# Discussão e conclusão
+# Discussion and conclusion
 
-O exemplo demonstra três decisões diferentes: examinar proximidade de médias quando as condições verificadas são atendidas, reconhecer uma diferença intencional de velocidade e limitar a interpretação convencional quando a variabilidade é excessiva. A decisão não pode ser reduzida ao valor do f₂.
+The example illustrates three different decisions: examine mean proximity when implemented checks are met, recognize an intentional release-rate difference, and limit conventional interpretation when variability is excessive. A decision cannot be reduced to the f₂ value.
 
-Os cenários não são uma validação externa: foram projetados para produzir comportamentos didáticos, reutilizam a mesma referência e não incluem erros analíticos. São apenas três realizações, sem análise de poder, erro tipo I ou sensibilidade extensiva. O corte por 85% é conservador; outras interpretações exigem justificativa no protocolo aplicável.
+Scenarios are not external validation: they were designed for teaching, reuse the same reference, and exclude analytical error. These are only three realizations, without power, type I error, or extensive sensitivity analyses. The 85% cutoff is conservative; other interpretations require justification under the applicable protocol.
 
-Em dados experimentais, a próxima etapa é documentar método, condições sink, lotes e validação analítica; revisar critérios para a formulação e autoridade competente; e considerar análises de robustez e modelos que representem a estrutura de medidas repetidas. A conclusão deste documento se limita ao funcionamento demonstrado do fluxo computacional com dados sintéticos.
+For experimental data, document the method, sink conditions, batches, and analytical validation; review criteria for the formulation and competent authority; and consider robustness analyses and models representing repeated measurements. This document concludes only that the computational workflow behaves as demonstrated on synthetic data.
 
-# Reprodução e referências
+# Reproduction and references
 
-Execute na raiz do repositório, com R ≥ 4.2:
+Run from the repository root after restoring the reference environment:
 
 ```bash
 Rscript scripts/generate_example.R
@@ -248,23 +248,23 @@ Rscript scripts/run_example.R
 quarto render examples/demonstration.qmd
 ```
 
-O núcleo usa R base; o HTML requer Quarto, `knitr` e `rmarkdown`. Os resultados detalhados ficam em `outputs/demonstration/`; a síntese versionada está em `examples/results.csv`.
+Core calculations use base R. HTML rendering requires Quarto, `knitr`, and `rmarkdown`. Detailed results are in `outputs/demonstration/`; the versioned summary is `examples/results.csv`.
 
 - Moore JW, Flanner HH. Mathematical comparison of dissolution profiles. *Pharmaceutical Technology*. 1996;20(6):64–74.
 - Costa P, Sousa Lobo JM. Modeling and comparison of dissolution profiles. *European Journal of Pharmaceutical Sciences*. 2001;13(2):123–133. [DOI: 10.1016/S0928-0987(01)00095-1](https://doi.org/10.1016/S0928-0987(01)00095-1).
 - FDA. [Dissolution Testing of Immediate Release Solid Oral Dosage Forms](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/dissolution-testing-immediate-release-solid-oral-dosage-forms), 1997.
-- EMA. [Guideline on the investigation of bioequivalence](https://www.ema.europa.eu/en/investigation-bioequivalence-scientific-guideline). Consultar versão e aplicabilidade.
+- EMA. [Guideline on the investigation of bioequivalence](https://www.ema.europa.eu/en/investigation-bioequivalence-scientific-guideline). Check version and applicability.
 
-## Apêndice: identificação das entradas
+## Appendix: input identification
 
 ```{r}
 audit <- do.call(rbind, lapply(seq_along(example$studies), function(i) {
-  data.frame(Arquivo = example$scenarios$input[i], MD5 = example$studies[[i]]$provenance$md5)
+  data.frame(File = example$scenarios$input[i], MD5 = example$studies[[i]]$provenance$md5)
 }))
-table_pt(audit)
+format_table(audit)
 ```
 
-## Apêndice: ambiente de execução
+## Appendix: execution environment
 
 ```{r}
 sessionInfo()

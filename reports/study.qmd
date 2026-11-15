@@ -1,9 +1,9 @@
 ---
-title: "OpenDissolution — estudo de perfis de dissolução"
+title: "OpenDissolution — dissolution profile study"
 params:
   input: data/example_profiles.csv
-  reference: Referencia
-  test: Teste
+  reference: Reference
+  test: Test
 ---
 
 ```{r}
@@ -14,19 +14,19 @@ study <- run_study(params$input, params$reference, params$test)
 cmp <- study$comparison
 ```
 
-## Objetivo e origem dos dados
+## Objective and data source
 
-Analisar **`r params$reference`** e **`r params$test`**. Arquivo: `r params$input`.
+Analyze **`r params$reference`** and **`r params$test`**. Input file: `r params$input`.
 
-**A entrada padrão contém dados inteiramente simulados.** Este relatório é exploratório e não emite conclusão de equivalência.
+**The default input contains entirely simulated data.** This report is exploratory and does not establish equivalence.
 
-## Método experimental a documentar
+## Experimental methods to document
 
-Preencher: produto, teor, tipo de liberação, lotes, unidades, aparato, rotação, meio e pH, volume, temperatura, tempos, método de quantificação, validação analítica, diluições, retiradas e reposição. Justificar protocolo e orientação regulatória.
+Complete the product, assay, release type, batches, units, apparatus, rotation speed, medium/pH, volume, temperature, time points, quantification method, analytical validation, dilutions, withdrawals, and replacement. Justify the protocol and applicable regulatory guidance.
 
-O programa recebe porcentagens acumuladas já corrigidas. A comparação usa médias nos mesmos tempos e reamostra unidades completas para preservar medidas repetidas.
+Input is corrected cumulative percentage. The comparison uses means at matching times and resamples whole units to preserve repeated measurements.
 
-## Perfis individuais e médios
+## Individual and mean profiles
 
 ```{r}
 #| fig-width: 9
@@ -35,34 +35,34 @@ plot_profiles(study$data, study$summary)
 knitr::kable(study$summary, digits = 3, row.names = FALSE)
 ```
 
-Linhas claras: unidades; linhas fortes: médias; barras: ±1 desvio padrão.
+Light lines: units; bold lines: means; bars: ±1 standard deviation.
 
-## Comparação
+## Comparison
 
 ```{r}
 knitr::kable(data.frame(f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"])), digits = 3)
 ```
 
-**Verificações implementadas:** `r if (cmp$eligible) "atendidas, sem conclusão regulatória" else "não atendidas; fatores apenas exploratórios"`.
+**Implemented checks:** `r if (cmp$eligible) "met, without a regulatory conclusion" else "not met; factors are exploratory only"`.
 
 ```{r}
 if (length(cmp$reasons)) cat(paste(cmp$reasons, collapse = "\n\n"))
 knitr::kable(cmp$selection, digits = 3)
 ```
 
-Tempos usados: **`r paste(cmp$used_times, collapse = ", ")` minutos**. A seleção encerra no primeiro tempo em que qualquer média supera 85%. Verificam-se três tempos positivos, 12 unidades por produto e CV até 20% no primeiro tempo e 10% nos demais usados. A adequação do desenho depende de avaliação externa.
+Time points used: **`r paste(cmp$used_times, collapse = ", ")` minutes**. Selection stops at the first time where either mean exceeds 85%, including that time. Checks require three positive times, 12 units per product, and CV up to 20% at the first time and 10% at later selected times. Design suitability requires external assessment.
 
-### Incerteza exploratória
+### Exploratory uncertainty
 
 ```{r}
 knitr::kable(study$bootstrap$summary, digits = 3)
 ```
 
-Intervalo percentil de 95% por reamostragem independente de unidades em cada produto, com tempos fixados na seleção original. Não é critério regulatório de aceitação nem torna válido um f₂ que falhou nas verificações.
+The 95% percentile interval independently resamples units within each product at the originally selected times. It is not a regulatory acceptance criterion and does not make an inapplicable conventional f₂ valid.
 
-## Cinética
+## Kinetics
 
-Primeira ordem e Weibull ajustadas às médias nos tempos positivos, com assíntota fixa em 100%. Essa hipótese pode ser inadequada. Compare AIC apenas para as mesmas observações e produto. Os ajustes não modelam a variabilidade entre unidades nem provam mecanismo de liberação.
+First-order and Weibull models are fitted to positive-time means with asymptote fixed at 100%. This assumption can be inappropriate. Compare AIC only for the same observations and product. These fits do not model between-unit variability or establish a release mechanism.
 
 ```{r}
 knitr::kable(study$kinetics$metrics, digits = 4, row.names = FALSE)
@@ -72,18 +72,18 @@ if (nrow(res)) {
   groups <- split(res, interaction(res$product, res$model, drop = TRUE))
   for (name in names(groups)) {
     d <- groups[[name]]
-    plot(d$time_min, d$residual, type = "b", xlab = "Tempo (min)",
-         ylab = "Observado − ajustado (p.p.)", main = name)
+    plot(d$time_min, d$residual, type = "b", xlab = "Time (min)",
+         ylab = "Observed − fitted (percentage points)", main = name)
     abline(h = 0, lty = 2)
   }
 }
 ```
 
-## Discussão e limitações
+## Discussion and limitations
 
-Preencher: relevância farmacotécnica, variabilidade, adequação do método, resíduos, incerteza, critérios aplicáveis e limitações. Não fundamentar conclusão apenas no f₂ ou no menor AIC. Referências em `docs/study-plan.md`.
+Complete the pharmaceutical relevance, variability, method suitability, residual assessment, uncertainty, applicable criteria, and limitations. Do not base a conclusion only on f₂ or the lowest AIC. References are in `docs/study-plan.md`.
 
-## Ambiente
+## Environment
 
 ```{r}
 sessionInfo()

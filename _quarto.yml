@@ -1,7 +1,7 @@
 project:
   type: default
   execute-dir: project
-lang: pt-BR
+lang: en
 format:
   html:
     toc: true

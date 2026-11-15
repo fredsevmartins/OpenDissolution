@@ -1,7 +1,7 @@
 # Development-only cross-check. disprofas is not a runtime dependency.
 source("R/load.R", encoding = "UTF-8")
 if (!requireNamespace("disprofas", quietly = TRUE) || as.character(packageVersion("disprofas")) != "0.2.1") {
-  stop("Esta verificação requer disprofas 0.2.1, instalado em ambiente de validação separado.")
+  stop("This check requires disprofas 0.2.1 installed in a separate validation environment.")
 }
 cases <- read.csv("tests/fixtures/reference_profiles.csv", stringsAsFactors = FALSE)
 results <- lapply(split(cases, cases$case), function(d) {
@@ -25,4 +25,4 @@ if ("--write" %in% commandArgs(trailingOnly = TRUE)) {
             max(abs(stored$f2 - results$f2)) < 1e-10)
 }
 print(results)
-cat("Concordância numérica confirmada em cinco casos; não verifica equivalência regulatória.\n")
+cat("Numerical agreement confirmed in five cases; does not verify regulatory equivalence.\n")

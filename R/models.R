@@ -9,7 +9,7 @@ fit_kinetics <- function(summary) {
       label <- paste(product, model, sep = ":")
       attempt <- tryCatch({
         npar <- if (model == "first_order") 1L else 2L
-        if (nrow(d) <= npar + 1L) stop("Tempos insuficientes para ajuste e AIC.")
+        if (nrow(d) <= npar + 1L) stop("Insufficient time points for fitting and AIC.")
         if (model == "first_order") {
           fit <- nls(mean ~ 100 * (1 - exp(-k * time_min)), data = d,
                      start = list(k = 1 / median(d$time_min)), algorithm = "port", lower = c(k = 1e-8))

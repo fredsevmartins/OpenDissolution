@@ -26,8 +26,8 @@ jobs:
       - run: Rscript scripts/run_raw_example.R
       - name: Test user workflows
         run: |
-          Rscript scripts/analyze.R profiles data/example_profiles.csv outputs/user-profiles Referencia Teste 100
-          Rscript scripts/analyze.R raw data/raw/samples.csv data/raw/calibration.csv outputs/user-raw Referencia Teste 100
+          Rscript scripts/analyze.R profiles data/example_profiles.csv outputs/user-profiles Reference Test 100
+          Rscript scripts/analyze.R raw data/raw/samples.csv data/raw/calibration.csv outputs/user-raw Reference Test 100
       - uses: quarto-dev/quarto-actions/setup@v2
         with:
           version: '1.11.9'
