@@ -1,3 +1,4 @@
 # Quarto includes generated JavaScript and aligned sessionInfo output.
 # Keep the source QMD reviewable and avoid whitespace checks on generated HTML.
 examples/demonstration.html linguist-generated=true -whitespace
+examples/raw-concentrations.html linguist-generated=true -whitespace

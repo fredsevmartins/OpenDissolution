@@ -27,6 +27,15 @@ O primeiro comando também atualiza a figura e a síntese versionadas. Resultado
 
 ## Executar
 
+O [exemplo de quantificação desde o sinal analítico](examples/raw-concentrations.qmd) acrescenta calibração linear com intercepto, diluições e balanço de massa com reposição do meio. O [HTML pronto](examples/raw-concentrations.html) pode ser baixado e aberto no navegador.
+
+```sh
+Rscript scripts/run_raw_example.R
+quarto render examples/raw-concentrations.qmd
+```
+
+Veja o [dicionário de dados brutos](data/raw/README.md). A entrada informa explicitamente volumes, dose e modo de reposição; concentrações fora da faixa de calibração são rejeitadas. Os resultados detalhados ficam em `outputs/raw-example/`. O intervalo bootstrap dos perfis não inclui a incerteza da calibração ou do preparo.
+
 Requer R ≥ 4.2. O núcleo e os testes usam apenas pacotes distribuídos com R. Execute da raiz do repositório:
 
 ```sh
@@ -76,6 +85,8 @@ quarto render reports/study.qmd -P input:meus_dados.csv -P reference:Referencia 
 ```
 
 O relatório recalcula os resultados e inclui as advertências. Caminhos de entrada são relativos à raiz do projeto. Preencha objetivo, método e discussão antes de usar em trabalho acadêmico. Para fixar o ambiente real, pode-se usar `renv::init()` e versionar o lockfile gerado; não incluímos um lockfile artificial.
+
+A automação fixa Ubuntu 24.04, R 4.5.0 e Quarto 1.11.9 e instala `libuv1-dev` para a dependência `fs`. A instalação dos pacotes é verificada antes de renderizar. As versões dos pacotes R ainda não estão congeladas em um `renv.lock`; fixar as ferramentas reduz variações, mas não substitui esse registro do ambiente.
 
 ## Estrutura
 

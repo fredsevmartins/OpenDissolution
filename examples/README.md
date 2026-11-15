@@ -4,6 +4,8 @@ Este exemplo acompanha o percurso completo: pergunta científica → dados simul
 
 ## Material disponível
 
+O [segundo estudo, do sinal à porcentagem](raw-concentrations.qmd), cobre calibração, diluições e correção de amostragem, com [HTML pronto](raw-concentrations.html) e [dados brutos documentados](../data/raw/README.md). Execute `Rscript scripts/run_raw_example.R` e `quarto render examples/raw-concentrations.qmd` a partir da raiz.
+
 - [Relatório completo em HTML](demonstration.html): baixe com o botão **Raw/Download** do GitHub e abra no navegador. Gráficos e estilos estão incorporados; a visualização não depende de um servidor.
 - [Fonte Quarto](demonstration.qmd): método, código, resultados calculados e discussão.
 - [Síntese numérica](results.csv): precisão completa, tempos usados, intervalo bootstrap e condições verificadas.

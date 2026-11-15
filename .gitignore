@@ -2,6 +2,7 @@ outputs/
 reports/study.html
 reports/study_files/
 examples/demonstration_files/
+examples/raw-concentrations_files/
 .quarto/
 .Rhistory
 .RData

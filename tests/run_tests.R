@@ -1,4 +1,4 @@
-for (file in c("validation", "analysis", "models", "plotting", "pipeline", "examples")) {
+for (file in c("validation", "analysis", "models", "plotting", "pipeline", "examples", "quantification")) {
   source(file.path("R", paste0(file, ".R")), encoding = "UTF-8")
 }
 
@@ -188,6 +188,63 @@ check("síntese publicada corresponde aos cálculos do exemplo", {
   for (column in c("f1", "f2", "lower_95", "upper_95")) {
     stopifnot(max(abs(calculated[[column]] - published[[column]])) < 1e-8)
   }
+})
+
+standards <- expand.grid(concentration_mg_ml = c(0, 1, 2, 3), replicate = 1:2)
+standards$signal <- 2 + 3 * standards$concentration_mg_ml + c(-0.01, 0.01)[standards$replicate]
+calibration <- fit_calibration(standards)
+raw_fixture <- data.frame(product = "A", batch = "B", unit = "U01", time_min = c(5, 10, 15),
+  signal = c(2.15, 2.3, 2.45), dilution_factor = 2, sample_volume_ml = 10,
+  vessel_volume_ml = 100, dose_mg = 100, sampling_mode = "replacement")
+
+check("calibração recupera intercepto e inclinação sem forçar zero", {
+  stopifnot(abs(calibration$intercept - 2) < 1e-10, abs(calibration$slope - 3) < 1e-10,
+            max(abs(calibration$diagnostics$residual_signal)) < 0.011)
+  expect_error(fit_calibration(data.frame(concentration_mg_ml = 1:4, signal = 4:1)), "positiva")
+  expect_error(fit_calibration(data.frame(concentration_mg_ml = c(0, 0, 1, 1), signal = 1:4)), "três")
+  bad <- standards; bad$signal[1] <- NA_real_
+  expect_error(fit_calibration(bad), "ausências")
+})
+check("sinal → diluição → balanço de massa coincide com cálculo manual", {
+  result <- quantify_samples(raw_fixture, calibration)
+  # Alíquotas: 0,05; 0,10; 0,15 mg/mL. Vaso: 0,1; 0,2; 0,3.
+  # Antes da terceira coleta já foram removidos 1 + 2 = 3 mg.
+  stopifnot(max(abs(result$profiles$percent - c(10, 21, 33))) < 1e-10,
+    max(abs(result$audit$removed_before_mg - c(0, 1, 3))) < 1e-10,
+    max(abs(result$audit$vessel_concentration_mg_ml - c(0.1, 0.2, 0.3))) < 1e-10)
+})
+check("correção bruta ordena tempos e mantém unidades independentes", {
+  second <- raw_fixture; second$unit <- "U02"; second$sample_volume_ml <- 0
+  data <- rbind(raw_fixture, second)
+  result <- quantify_samples(data[rev(seq_len(nrow(data))), ], calibration)
+  stopifnot(max(abs(result$profiles$percent[result$profiles$unit == "U02"] - c(10, 20, 30))) < 1e-10,
+    max(abs(result$profiles$percent[result$profiles$unit == "U01"] - c(10, 21, 33))) < 1e-10)
+})
+check("quantificação rejeita extrapolação e protocolos incompatíveis", {
+  bad <- raw_fixture; bad$signal[1] <- 20
+  expect_error(quantify_samples(bad, calibration), "fora da faixa")
+  bad <- raw_fixture; bad$signal[1] <- 1
+  expect_error(quantify_samples(bad, calibration), "fora da faixa")
+  bad <- raw_fixture; bad$sampling_mode <- "no_replacement"
+  expect_error(quantify_samples(bad, calibration), "Somente reposição")
+  bad <- raw_fixture; bad$vessel_volume_ml[1] <- 90
+  expect_error(quantify_samples(bad, calibration), "constantes")
+  bad <- raw_fixture; bad$dilution_factor[1] <- 0.5
+  expect_error(quantify_samples(bad, calibration), "inválidos")
+  expect_error(quantify_samples(rbind(raw_fixture, raw_fixture[1, ]), calibration), "duplicada")
+})
+check("fluxo bruto exporta auditoria e recupera perfis dentro do erro simulado", {
+  output <- tempfile(pattern = "raw-study-")
+  raw <- run_raw_example(output)
+  truth <- read_profiles("data/example_profiles.csv")
+  observed <- raw$quantified$profiles
+  stopifnot(identical(observed[c("product", "batch", "unit", "time_min")],
+                      truth[c("product", "batch", "unit", "time_min")]),
+    max(abs(observed$percent - truth$percent)) < 0.1,
+    file.exists(file.path(output, "quantification_audit.csv")),
+    file.exists(file.path(output, "raw_provenance.csv")),
+    file.exists(file.path(output, "study", "comparison.csv")))
+  unlink(output, recursive = TRUE)
 })
 
 cat("\n", passed, " grupos de testes passaram.\n", sep = "")
