@@ -33,9 +33,28 @@ validate_profiles <- function(data) {
   data[order(data$product, data$batch, data$unit, data$time_min), , drop = FALSE]
 }
 
-read_profiles <- function(path) {
-  data <- read.csv(path, stringsAsFactors = FALSE, check.names = FALSE,
-                   colClasses = c(product = "character", batch = "character", unit = "character"))
+read_study_table <- function(path, sep = ",", dec = ".") {
+  if (!sep %in% c(",", ";", "\t") || !dec %in% c(".", ",") || sep == dec) {
+    stop("Separador e decimal incompatíveis.")
+  }
+  data <- read.table(path, header = TRUE, sep = sep, quote = "\"", comment.char = "",
+    colClasses = "character", check.names = FALSE, na.strings = c("", "NA"),
+    strip.white = TRUE, fileEncoding = "UTF-8-BOM")
+  if (anyDuplicated(names(data)) || any(!nzchar(names(data)))) stop("Cabeçalhos vazios ou duplicados.")
+  numeric_cols <- intersect(names(data), c("time_min", "percent", "signal", "concentration_mg_ml",
+    "dilution_factor", "sample_volume_ml", "vessel_volume_ml", "dose_mg"))
+  for (col in numeric_cols) {
+    values <- trimws(data[[col]])
+    if (dec == ",") values <- gsub(",", ".", values, fixed = TRUE)
+    valid <- is.na(values) | grepl("^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$", values)
+    if (!all(valid)) stop("Número inválido em ", col, "; confira o separador decimal.")
+    data[[col]] <- as.numeric(values)
+  }
+  data
+}
+
+read_profiles <- function(path, sep = ",", dec = ".") {
+  data <- read_study_table(path, sep, dec)
   validate_profiles(data)
 }
 

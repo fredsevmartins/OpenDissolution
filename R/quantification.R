@@ -83,10 +83,12 @@ quantify_samples <- function(samples, calibration) {
   list(profiles = profiles, audit = d)
 }
 
-run_raw_example <- function(output = "outputs/raw-example") {
-  files <- c(calibration = "data/raw/calibration.csv", samples = "data/raw/samples.csv")
-  standards <- read.csv(files["calibration"])
-  samples <- read.csv(files["samples"], colClasses = c(product = "character", batch = "character", unit = "character"))
+run_raw_study <- function(calibration_input, samples_input, output,
+                           reference = "Referencia", test = "Teste", iterations = 2000L,
+                           seed = 2026L, metadata = list(), sep = ",", dec = ".", write_analysis = TRUE) {
+  files <- c(calibration = calibration_input, samples = samples_input)
+  standards <- read_study_table(files["calibration"], sep, dec)
+  samples <- read_study_table(files["samples"], sep, dec)
   calibration <- fit_calibration(standards)
   quantified <- quantify_samples(samples, calibration)
   dir.create(output, recursive = TRUE, showWarnings = FALSE)
@@ -95,8 +97,16 @@ run_raw_example <- function(output = "outputs/raw-example") {
   save_csv(quantified$audit, "quantification_audit.csv")
   save_csv(calibration$metrics, "calibration_metrics.csv")
   save_csv(calibration$diagnostics, "calibration_diagnostics.csv")
+  save_csv(standards, "calibration_input.csv")
+  save_csv(samples, "samples_input.csv")
   save_csv(data.frame(role = names(files), input = unname(files), md5 = unname(tools::md5sum(files))), "raw_provenance.csv")
-  study <- run_study(file.path(output, "profiles_from_raw.csv"), iterations = 2000L)
-  write_study(study, file.path(output, "study"))
+  study <- run_study(file.path(output, "profiles_from_raw.csv"), reference, test, iterations,
+                     seed, metadata)
+  study$provenance <- data.frame(input = unname(files), md5 = unname(tools::md5sum(files)))
+  if (write_analysis) write_study(study, file.path(output, "study"))
   list(calibration = calibration, quantified = quantified, study = study)
+}
+
+run_raw_example <- function(output = "outputs/raw-example") {
+  run_raw_study("data/raw/calibration.csv", "data/raw/samples.csv", output)
 }

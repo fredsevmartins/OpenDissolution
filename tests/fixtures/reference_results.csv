@@ -1,0 +1,6 @@
+"case","f1","f2","source","source_version","selection"
+"crossing",7.14285714285714,68.2621763945521,"disprofas","0.2.1","use_ema=ignore; identical supplied times"
+"identity",0,100,"disprofas","0.2.1","use_ema=ignore; identical supplied times"
+"shift_ten",20,49.8919656554339,"disprofas","0.2.1","use_ema=ignore; identical supplied times"
+"slow",32.3432343234323,34.8997516896942,"disprofas","0.2.1","use_ema=ignore; identical supplied times"
+"small_difference",0.57449253159709,98.9454601371058,"disprofas","0.2.1","use_ema=ignore; identical supplied times"

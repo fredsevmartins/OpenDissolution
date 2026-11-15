@@ -1,10 +1,29 @@
-run_study <- function(input, reference = "Referencia", test = "Teste", iterations = 1000L) {
-  data <- read_profiles(input)
-  comparison <- compare_profiles(data, reference, test)
-  summary <- summarize_profiles(data)
-  list(data = data, summary = summary, comparison = comparison,
-       provenance = data.frame(input = normalizePath(input), md5 = unname(tools::md5sum(input))),
-       bootstrap = bootstrap_f2(data, comparison, iterations), kinetics = fit_kinetics(summary))
+analyze_profiles <- function(data, reference = "Referencia", test = "Teste", iterations = 1000L,
+                             seed = 2026L, metadata = list(), provenance = data.frame()) {
+  if (!is.list(metadata) || (length(metadata) && (is.null(names(metadata)) ||
+      any(!nzchar(names(metadata))) || anyDuplicated(names(metadata)) ||
+      !all(vapply(metadata, function(x) is.character(x) && length(x) == 1L && !is.na(x), logical(1)))))) {
+    stop("Metadados devem ser uma lista nomeada de textos escalares sem ausências.")
+  }
+  warnings <- character()
+  result <- withCallingHandlers({
+    data <- validate_profiles(data)
+    comparison <- compare_profiles(data, reference, test)
+    summary <- summarize_profiles(data)
+    list(data = data, summary = summary, comparison = comparison, provenance = provenance,
+      bootstrap = bootstrap_f2(data, comparison, iterations, seed), kinetics = fit_kinetics(summary),
+      unit_kinetics = fit_unit_kinetics(data, iterations, seed), metadata = metadata,
+      settings = list(iterations = iterations, seed = seed, criteria_version = "conservative-f2-v1",
+        version = if (file.exists("VERSION")) trimws(readLines("VERSION", warn = FALSE)) else "1.0.0"))
+  }, warning = function(w) { warnings <<- c(warnings, conditionMessage(w)); invokeRestart("muffleWarning") })
+  result$warnings <- unique(warnings)
+  result
+}
+
+run_study <- function(input, reference = "Referencia", test = "Teste", iterations = 1000L,
+                      seed = 2026L, metadata = list(), sep = ",", dec = ".") {
+  analyze_profiles(read_study_table(input, sep, dec), reference, test, iterations, seed, metadata,
+    data.frame(input = normalizePath(input), md5 = unname(tools::md5sum(input))))
 }
 
 write_study <- function(study, output) {
@@ -27,6 +46,15 @@ write_study <- function(study, output) {
   write_table(study$kinetics$metrics, "kinetics_metrics.csv")
   write_table(study$kinetics$parameters, "kinetics_parameters.csv")
   write_table(study$kinetics$residuals, "kinetics_residuals.csv")
+  if (!is.null(study$unit_kinetics)) {
+    write_table(study$unit_kinetics$metrics, "unit_kinetics_metrics.csv")
+    write_table(study$unit_kinetics$parameters, "unit_kinetics_parameters.csv")
+    write_table(study$unit_kinetics$summary, "unit_kinetics_summary.csv")
+  }
+  if (!is.null(study$settings)) {
+    write_table(as.data.frame(study$settings, stringsAsFactors = FALSE), "analysis_settings.csv")
+  }
+  write_table(data.frame(field = names(study$metadata), value = unlist(study$metadata, use.names = FALSE)), "study_metadata.csv")
   pdf(file.path(output, "profiles.pdf"), width = 9, height = 6)
   tryCatch(plot_profiles(study$data, study$summary), finally = dev.off())
   capture.output(sessionInfo(), file = file.path(output, "session-info.txt"))
@@ -35,7 +63,7 @@ write_study <- function(study, output) {
     paste("Tempos usados (min):", paste(cmp$used_times, collapse = ", ")),
     if (cmp$eligible) "Condições implementadas para f2 atendidas; avaliar contexto experimental." else
       paste("f2 EXPLORATÓRIO:", paste(cmp$reasons, collapse = " ")),
-    "Bootstrap percentil exploratório; não estabelece aceitação regulatória."),
+    "Bootstrap percentil exploratório; não estabelece aceitação regulatória.", study$warnings),
     file.path(output, "analysis-notes.txt"))
   invisible(study)
 }

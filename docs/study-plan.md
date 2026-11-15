@@ -12,7 +12,7 @@ Defina se o objetivo é comparar formulações/lotes, estudar cinética ou desen
 
 ## Próximas etapas
 
-A base usa R para manter fórmulas auditáveis com poucas dependências. Após definir o desenho, avaliar `readxl`, `ggplot2`, pacotes especializados de dissolução após confirmar versão/API, `minpack.lm` e interface `shiny`. Higuchi e Korsmeyer–Peppas precisam de justificativa da região de ajuste e não estão implementados nesta etapa.
+A versão 1.0.0 oferece interface Shiny, cinética por unidade, comparação com referência externa e propagação analítica opcional; veja os métodos e o guia de uso. Após definir o desenho real, avaliar importação de planilhas, platô livre, efeitos mistos e robustez em dados experimentais. Higuchi e Korsmeyer–Peppas precisam de justificativa da região de ajuste e não são aplicados automaticamente.
 
 ## Referências iniciais
 

@@ -41,3 +41,42 @@ fit_kinetics <- function(summary) {
          data.frame(product = character(), model = character(), time_min = numeric(),
                     observed = numeric(), fitted = numeric(), residual = numeric()))
 }
+
+fit_unit_kinetics <- function(data, iterations = 1000L, seed = 2026L) {
+  data <- validate_profiles(data)
+  keys <- unique(data[c("product", "batch", "unit")])
+  metrics <- parameters <- list()
+  for (i in seq_len(nrow(keys))) {
+    key <- keys[i, ]
+    u <- data[data$product == key$product & data$batch == key$batch & data$unit == key$unit, ]
+    result <- fit_kinetics(data.frame(product = u$product, time_min = u$time_min, mean = u$percent))
+    metrics[[i]] <- cbind(batch = key$batch, unit = key$unit, result$metrics)
+    if (nrow(result$parameters)) parameters[[i]] <- cbind(batch = key$batch, unit = key$unit, result$parameters)
+  }
+  metrics <- do.call(rbind, metrics)
+  parameters <- if (length(parameters)) do.call(rbind, parameters) else
+    data.frame(batch = character(), unit = character(), product = character(), model = character(),
+               parameter = character(), estimate = numeric())
+  had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  if (had_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv)
+  on.exit(if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else
+    if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) rm(".Random.seed", envir = .GlobalEnv))
+  set.seed(seed)
+  summary <- list()
+  if (nrow(parameters)) {
+    groups <- split(parameters, interaction(parameters$product, parameters$model, parameters$parameter, drop = TRUE))
+    for (name in names(groups)) {
+      g <- groups[[name]]
+      all_units <- metrics[metrics$product == g$product[1] & metrics$model == g$model[1], ]
+      ci <- if (nrow(g) >= 2) quantile(replicate(iterations,
+        mean(g$estimate[sample.int(nrow(g), nrow(g), replace = TRUE)])), c(.025, .975), names = FALSE) else c(NA, NA)
+      summary[[name]] <- data.frame(product = g$product[1], model = g$model[1], parameter = g$parameter[1],
+        n_fitted = nrow(g), n_failed = sum(all_units$status != "ok"), mean = mean(g$estimate),
+        sd = sd(g$estimate), lower_mean_95 = ci[1], upper_mean_95 = ci[2])
+    }
+  }
+  list(metrics = metrics, parameters = parameters,
+    summary = if (length(summary)) do.call(rbind, summary) else data.frame(product = character(),
+      model = character(), parameter = character(), n_fitted = integer(), n_failed = integer(),
+      mean = numeric(), sd = numeric(), lower_mean_95 = numeric(), upper_mean_95 = numeric()))
+}

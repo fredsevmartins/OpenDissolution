@@ -12,24 +12,39 @@ jobs:
           r-version: '4.5.0'
       - name: Install system dependency for fs
         run: sudo apt-get update && sudo apt-get install -y libuv1-dev
+      - uses: r-lib/actions/setup-renv@v2
       - name: Check reproducible example data
         run: |
           Rscript scripts/generate_example.R
           Rscript scripts/generate_raw_example.R
           git diff --exit-code -- data/
       - run: Rscript tests/run_tests.R
+      - run: Rscript tests/test_product.R
+      - run: Rscript tests/test_app.R
       - run: Rscript scripts/run_analysis.R
       - run: Rscript scripts/run_example.R
       - run: Rscript scripts/run_raw_example.R
+      - name: Test user workflows
+        run: |
+          Rscript scripts/analyze.R profiles data/example_profiles.csv outputs/user-profiles Referencia Teste 100
+          Rscript scripts/analyze.R raw data/raw/samples.csv data/raw/calibration.csv outputs/user-raw Referencia Teste 100
       - uses: quarto-dev/quarto-actions/setup@v2
         with:
           version: '1.11.9'
-      - name: Install report dependencies
-        run: |
-          Rscript -e 'packages <- c("knitr", "rmarkdown"); install.packages(packages, repos = Sys.getenv("RSPM", "https://cloud.r-project.org")); stopifnot(all(vapply(packages, requireNamespace, logical(1), quietly = TRUE)))'
+      - name: Verify locked report dependencies
+        run: Rscript -e 'stopifnot(requireNamespace("knitr", quietly=TRUE), requireNamespace("rmarkdown", quietly=TRUE))'
       - run: quarto render reports/study.qmd
       - run: quarto render examples/demonstration.qmd
       - run: quarto render examples/raw-concentrations.qmd
+      - name: Install browser test tools
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Test local application in browser
+        run: |
+          mkdir -p outputs
+          Rscript scripts/start_app.R > outputs/app.log 2>&1 &
+          python tests/browser_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -40,3 +55,8 @@ jobs:
             examples/results.csv
             outputs/demonstration/
             outputs/raw-example/
+            outputs/user-profiles/
+            outputs/user-raw/
+            outputs/app-desktop.png
+            outputs/app-mobile.png
+            outputs/app.log
