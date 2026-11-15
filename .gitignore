@@ -1,0 +1,12 @@
+outputs/
+reports/study.html
+reports/study_files/
+.quarto/
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+renv/staging/
+
+/.quarto/
+**/*.quarto_ipynb

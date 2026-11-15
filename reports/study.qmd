@@ -1,0 +1,90 @@
+---
+title: "OpenDissolution — estudo de perfis de dissolução"
+params:
+  input: data/example_profiles.csv
+  reference: Referencia
+  test: Teste
+---
+
+```{r}
+for (file in c("validation", "analysis", "models", "plotting", "pipeline")) {
+  source(file.path("R", paste0(file, ".R")), encoding = "UTF-8")
+}
+study <- run_study(params$input, params$reference, params$test)
+cmp <- study$comparison
+```
+
+## Objetivo e origem dos dados
+
+Analisar **`r params$reference`** e **`r params$test`**. Arquivo: `r params$input`.
+
+**A entrada padrão contém dados inteiramente simulados.** Este relatório é exploratório e não emite conclusão de equivalência.
+
+## Método experimental a documentar
+
+Preencher: produto, teor, tipo de liberação, lotes, unidades, aparato, rotação, meio e pH, volume, temperatura, tempos, método de quantificação, validação analítica, diluições, retiradas e reposição. Justificar protocolo e orientação regulatória.
+
+O programa recebe porcentagens acumuladas já corrigidas. A comparação usa médias nos mesmos tempos e reamostra unidades completas para preservar medidas repetidas.
+
+## Perfis individuais e médios
+
+```{r}
+#| fig-width: 9
+#| fig-height: 6
+plot_profiles(study$data, study$summary)
+knitr::kable(study$summary, digits = 3, row.names = FALSE)
+```
+
+Linhas claras: unidades; linhas fortes: médias; barras: ±1 desvio padrão.
+
+## Comparação
+
+```{r}
+knitr::kable(data.frame(f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"])), digits = 3)
+```
+
+**Verificações implementadas:** `r if (cmp$eligible) "atendidas, sem conclusão regulatória" else "não atendidas; fatores apenas exploratórios"`.
+
+```{r}
+if (length(cmp$reasons)) cat(paste(cmp$reasons, collapse = "\n\n"))
+knitr::kable(cmp$selection, digits = 3)
+```
+
+Tempos usados: **`r paste(cmp$used_times, collapse = ", ")` minutos**. A seleção encerra no primeiro tempo em que qualquer média supera 85%. Verificam-se três tempos positivos, 12 unidades por produto e CV até 20% no primeiro tempo e 10% nos demais usados. A adequação do desenho depende de avaliação externa.
+
+### Incerteza exploratória
+
+```{r}
+knitr::kable(study$bootstrap$summary, digits = 3)
+```
+
+Intervalo percentil de 95% por reamostragem independente de unidades em cada produto, com tempos fixados na seleção original. Não é critério regulatório de aceitação nem torna válido um f₂ que falhou nas verificações.
+
+## Cinética
+
+Primeira ordem e Weibull ajustadas às médias nos tempos positivos, com assíntota fixa em 100%. Essa hipótese pode ser inadequada. Compare AIC apenas para as mesmas observações e produto. Os ajustes não modelam a variabilidade entre unidades nem provam mecanismo de liberação.
+
+```{r}
+knitr::kable(study$kinetics$metrics, digits = 4, row.names = FALSE)
+knitr::kable(study$kinetics$parameters, digits = 5, row.names = FALSE)
+res <- study$kinetics$residuals
+if (nrow(res)) {
+  groups <- split(res, interaction(res$product, res$model, drop = TRUE))
+  for (name in names(groups)) {
+    d <- groups[[name]]
+    plot(d$time_min, d$residual, type = "b", xlab = "Tempo (min)",
+         ylab = "Observado − ajustado (p.p.)", main = name)
+    abline(h = 0, lty = 2)
+  }
+}
+```
+
+## Discussão e limitações
+
+Preencher: relevância farmacotécnica, variabilidade, adequação do método, resíduos, incerteza, critérios aplicáveis e limitações. Não fundamentar conclusão apenas no f₂ ou no menor AIC. Referências em `docs/study-plan.md`.
+
+## Ambiente
+
+```{r}
+sessionInfo()
+```
