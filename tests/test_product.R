@@ -113,4 +113,18 @@ check("fluxos de usuário geram relatório autônomo e auditoria bruta", {
     file.exists(file.path(dir, "calibration_input.csv")), file.exists(file.path(dir, "samples_input.csv")))
   unlink(dir, recursive = TRUE)
 })
+check("exportação não mistura execuções nem deixa análise incompleta", {
+  parent <- tempfile(); dir.create(parent)
+  target <- file.path(parent, "existing"); dir.create(target)
+  writeLines("preservar", file.path(target, "report.html"))
+  expect_error(run_project("profiles", "data/example_profiles.csv", target, iterations = 100), "nova ou vazia")
+  stopifnot(identical(readLines(file.path(target, "report.html")), "preservar"),
+            identical(list.files(target), "report.html"))
+  bad <- file.path(parent, "bad.csv")
+  writeLines("product,batch,unit,time_min,wrong\nR,B,U,5,10", bad)
+  expect_error(run_project("profiles", bad, file.path(parent, "failed"), iterations = 100), "obrigatórias")
+  stopifnot(!dir.exists(file.path(parent, "failed")),
+    !any(grepl("^\\.opendissolution-", list.files(parent, all.files = TRUE))))
+  unlink(parent, recursive = TRUE)
+})
 cat(passed, "grupos de testes de produto passaram.\n")

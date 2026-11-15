@@ -26,7 +26,7 @@ Rscript scripts/analyze.R profiles meus_perfis.csv outputs/meu_estudo Referencia
 Rscript scripts/analyze.R raw minhas_amostras.csv minha_calibracao.csv outputs/meu_estudo Referencia Teste 1000
 ```
 
-Esses comandos usam CSV de vírgula/ponto; outros formatos, metadados e propagação analítica opcional estão na interface e na API R documentada no guia. O resultado inclui `report.html`, dados validados, auditoria, modelos por unidade, configurações, advertências e ambiente. Use pastas distintas para estudos diferentes.
+Esses comandos usam CSV de vírgula/ponto; outros formatos, metadados e propagação analítica opcional estão na interface e na API R documentada no guia. O resultado inclui `report.html`, dados validados, auditoria, modelos por unidade, configurações, advertências e ambiente. O fluxo de usuário exige uma pasta nova ou vazia e publica a pasta somente após concluir a exportação, evitando misturar execuções.
 
 ## Estudo demonstrativo completo
 

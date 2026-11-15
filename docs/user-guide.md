@@ -60,7 +60,7 @@ result <- run_project(
 )
 ```
 
-Na API, os CVs são **frações** (0,01 = 1%). Os números acima ilustram a sintaxe; não são estimativas recomendadas. Use pastas de saída distintas para estudos diferentes; arquivos com o mesmo nome são substituídos.
+Na API, os CVs são **frações** (0,01 = 1%). Os números acima ilustram a sintaxe; não são estimativas recomendadas. O fluxo `run_project`/`analyze.R` exige uma pasta nova ou vazia. A exportação é preparada separadamente e publicada somente ao concluir; erros não substituem um relatório anterior. Os scripts legados de regeneração de exemplos continuam substituindo seus próprios arquivos de demonstração.
 
 ## Resultados
 
