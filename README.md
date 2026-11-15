@@ -4,6 +4,27 @@ Base reproduzível em **R** para estudar dissolução farmacêutica: validação
 
 **Uso educacional e exploratório.** Os dados incluídos são simulados. O programa não emite conclusão de equivalência nem substitui protocolo, validação analítica ou avaliação regulatória.
 
+## Estudo demonstrativo completo
+
+O [guia do exemplo](examples/README.md) apresenta três cenários com 12 unidades por produto: perfis próximos, teste mais lento e alta variabilidade. Inclui método de simulação, resultados, bootstrap, ajustes cinéticos, diagnóstico dos resíduos e discussão das limitações.
+
+![Três cenários inteiramente simulados de dissolução](examples/figures/profiles.png)
+
+| Cenário simulado | f₁ | f₂ | Verificações implementadas |
+|---|---:|---:|---|
+| Perfis próximos | 4,21 | 78,43 | Atendidas |
+| Liberação mais lenta | 36,83 | 32,71 | Atendidas |
+| Alta variabilidade | 8,27 | 62,54 | **Não atendidas: CV elevado** |
+
+O terceiro cenário mostra por que f₂ acima de 50 não basta. Valores completos e intervalos estão na [síntese CSV](examples/results.csv). O [relatório HTML](examples/demonstration.html) está incluído no repositório: baixe o arquivo e abra no navegador; o GitHub exibe seu código-fonte. O [fonte Quarto](examples/demonstration.qmd) permite inspecionar e reproduzir a análise.
+
+```sh
+Rscript scripts/run_example.R
+quarto render examples/demonstration.qmd
+```
+
+O primeiro comando também atualiza a figura e a síntese versionadas. Resultados detalhados são gravados em `outputs/demonstration/`. O relatório usa 2.000 reamostragens; o comando básico abaixo mantém 1.000 por padrão. As estimativas pontuais coincidem, mas os intervalos podem diferir.
+
 ## Executar
 
 Requer R ≥ 4.2. O núcleo e os testes usam apenas pacotes distribuídos com R. Execute da raiz do repositório:

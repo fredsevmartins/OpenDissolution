@@ -1,4 +1,4 @@
-for (file in c("validation", "analysis", "models", "plotting", "pipeline")) {
+for (file in c("validation", "analysis", "models", "plotting", "pipeline", "examples")) {
   source(file.path("R", paste0(file, ".R")), encoding = "UTF-8")
 }
 
@@ -164,6 +164,30 @@ check("pipeline completo exporta resultados e gráfico", {
             file.info(file.path(output, "profiles.pdf"))$size > 1000,
             read.csv(file.path(output, "comparison.csv"))$f2 == 100)
   unlink(input); unlink(output, recursive = TRUE)
+})
+
+check("cenários demonstrativos distinguem proximidade, lentidão e variabilidade", {
+  examples <- run_examples()
+  stopifnot(identical(examples$results$implemented_checks, c(TRUE, TRUE, FALSE)),
+            examples$studies$proximos$comparison$factors["f2"] > 50,
+            examples$studies$lento$comparison$factors["f2"] < 50,
+            any(grepl("CV", examples$studies$variavel$comparison$reasons)))
+  for (study in examples$studies) {
+    stopifnot(nrow(study$data) == 192, nrow(study$bootstrap$values) == 2000,
+              all(study$kinetics$metrics$status == "ok"))
+  }
+  # A referência é compartilhada; os três testes são lotes distintos.
+  refs <- lapply(examples$studies, function(x) x$data[x$data$product == "Referencia", ])
+  stopifnot(identical(refs[[1]], refs[[2]]), identical(refs[[1]], refs[[3]]))
+})
+check("síntese publicada corresponde aos cálculos do exemplo", {
+  calculated <- run_examples()$results
+  published <- read.csv("examples/results.csv", stringsAsFactors = FALSE)
+  stopifnot(identical(calculated$scenario, published$scenario),
+            identical(calculated$implemented_checks, published$implemented_checks))
+  for (column in c("f1", "f2", "lower_95", "upper_95")) {
+    stopifnot(max(abs(calculated[[column]] - published[[column]])) < 1e-8)
+  }
 })
 
 cat("\n", passed, " grupos de testes passaram.\n", sep = "")

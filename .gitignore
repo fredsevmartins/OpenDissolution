@@ -1,6 +1,7 @@
 outputs/
 reports/study.html
 reports/study_files/
+examples/demonstration_files/
 .quarto/
 .Rhistory
 .RData

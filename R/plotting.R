@@ -1,8 +1,10 @@
-plot_profiles <- function(data, summary, title = "Perfis de dissolução") {
+plot_profiles <- function(data, summary, title = "Perfis de dissolução", ylim = NULL) {
   products <- unique(data$product)
-  colors <- setNames(grDevices::hcl.colors(length(products), "Dark 3"), products)
+  colors <- setNames(rep(c("#0072B2", "#D55E00", "#009E73", "#CC79A7"),
+                        length.out = length(products)), products)
   ymax <- max(c(100, data$percent, summary$mean + summary$sd), na.rm = TRUE)
-  plot(NA, xlim = range(c(0, data$time_min)), ylim = c(0, ymax * 1.05),
+  if (is.null(ylim)) ylim <- c(0, ymax * 1.05)
+  plot(NA, xlim = range(c(0, data$time_min)), ylim = ylim,
        xlab = "Tempo (min)", ylab = "Dissolvido (%)", main = title)
   abline(h = c(50, 85, 100), col = "grey85", lty = 3)
   for (product in products) {

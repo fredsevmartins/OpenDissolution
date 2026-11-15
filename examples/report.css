@@ -1,0 +1,12 @@
+:root { --ink: #16324f; --accent: #007e87; }
+body { color: #253747; line-height: 1.7; }
+h1, h2, h3, .title { color: var(--ink); }
+h2 { border-bottom: 2px solid #dce9ed; padding-bottom: .45rem; }
+.subtitle { color: #566a7b; }
+a { color: #006b87; }
+.callout { border-radius: 0; }
+table { font-variant-numeric: tabular-nums; font-size: .92rem; }
+thead { background: #edf4f7; color: var(--ink); }
+.cell-output-display { overflow-x: auto; }
+figcaption { color: #526779; }
+@media print { #TOC { display: none; } body { font-size: 10pt; } }
