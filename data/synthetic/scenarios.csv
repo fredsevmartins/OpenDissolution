@@ -1,0 +1,6 @@
+"scenario","label","alpha_min","log_alpha_sd","plateau_min","plateau_max","intended_check"
+"similar","Similar profiles",16.5,0.055,98,100,"eligible; f2 above 50"
+"slow","Slower release",30,0.055,98,100,"eligible; f2 below 50"
+"variable","High variability",16.5,0.55,98,100,"ineligible; excessive CV"
+"fast","Very fast release",1.6,0.055,98,100,"ineligible; too few selected times"
+"low_plateau","Reduced plateau",15.5,0.055,70,75,"eligible; f2 below 50"

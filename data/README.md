@@ -1,6 +1,8 @@
 # Data
 
-Each file contains **192 entirely simulated observations**: two fictitious products, 12 units per product, and eight time points.
+Each of the three top-level example CSVs contains **192 entirely simulated observations**: two fictitious products, 12 units per product, and eight time points.
+
+The larger [`synthetic/` collection](synthetic/README.md) provides 15 cases covering five scenarios and three batch pairs, with 3,240 profile rows and matching analytical signals, calibration, latent curves and generating parameters. Its reference observations are explicitly shared across scenarios within each batch pair.
 
 | File | Simulated test product |
 |---|---|

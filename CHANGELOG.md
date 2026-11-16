@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add a reproducible synthetic teaching collection with five scenarios, three batch pairs each, noisy analytical signals/calibration, measured profiles and preserved generating truth.
+- Document shared references, component seeds, units, simulation assumptions and the distinction between latent truth and measured simulation.
+- Add safe generation/reproduction commands, a complete 15-case analysis runner, scenario regression tests and CI artifacts.
+
 ## 1.1.0
 
 - Add an experimental validation protocol, case/reference templates, and an independent review record; actual laboratory validation remains pending.

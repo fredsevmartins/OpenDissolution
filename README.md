@@ -43,6 +43,8 @@ Standalone reports include observed mean profiles, fitted values and residuals f
 
 ## Complete demonstration study
 
+For a larger dataset, use the [synthetic study collection](data/synthetic/README.md): five scenarios, three batch pairs per scenario, 12 units per product, noisy analytical signals and calibration, measured profiles, and preserved latent curves. Its 15 cases include fast release and a reduced plateau. Reproduce the data with `Rscript scripts/generate_synthetic_studies.R --check` and generate the complete collection reports with `Rscript scripts/run_synthetic_studies.R`.
+
 The [example guide](examples/README.md) presents three scenarios with 12 units per product: similar profiles, a slower test product, and high variability. It includes the simulation method, results, bootstrap analysis, kinetic fits, residual diagnostics, and limitations.
 
 ![Three entirely simulated dissolution scenarios](examples/figures/profiles.png)

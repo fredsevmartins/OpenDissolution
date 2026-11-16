@@ -1,0 +1,4 @@
+"batch_pair","seed","true_intercept_au","true_slope_au_ml_mg","standard_signal_sd_au","fitted_intercept_au","fitted_slope_au_ml_mg"
+1,20262116,0.012,24,5e-04,0.0123244892063493,23.9777082857143
+2,20263116,0.012,24,5e-04,0.0121009711111111,24.0067032
+3,20264116,0.012,24,5e-04,0.0116789882539683,24.0081252952381

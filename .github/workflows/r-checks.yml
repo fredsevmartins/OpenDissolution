@@ -17,9 +17,13 @@ jobs:
         run: |
           Rscript scripts/generate_example.R
           Rscript scripts/generate_raw_example.R
+          Rscript scripts/generate_synthetic_studies.R --check
           git diff --exit-code -- data/
       - run: Rscript tests/run_tests.R
       - run: Rscript tests/test_product.R
+      - run: Rscript tests/test_simulation.R
+      - name: Analyze synthetic teaching collection
+        run: Rscript scripts/run_synthetic_studies.R
       - name: Check independent reference reproduction
         run: |
           python3 validation/synthetic/generate_reference.py
@@ -67,6 +71,7 @@ jobs:
             outputs/user-profiles/
             outputs/user-raw/
             outputs/verification/
+            outputs/synthetic-studies/
             outputs/app-desktop.png
             outputs/app-mobile.png
             outputs/app-kinetics.png
