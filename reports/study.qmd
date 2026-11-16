@@ -65,19 +65,15 @@ The 95% percentile interval independently resamples units within each product at
 First-order and Weibull models are fitted to positive-time means with asymptote fixed at 100%. This assumption can be inappropriate. Compare AIC only for the same observations and product. These fits do not model between-unit variability or establish a release mechanism.
 
 ```{r}
+#| fig-height: 7
 knitr::kable(study$kinetics$metrics, digits = 4, row.names = FALSE)
 knitr::kable(study$kinetics$parameters, digits = 5, row.names = FALSE)
-res <- study$kinetics$residuals
-if (nrow(res)) {
-  groups <- split(res, interaction(res$product, res$model, drop = TRUE))
-  for (name in names(groups)) {
-    d <- groups[[name]]
-    plot(d$time_min, d$residual, type = "b", xlab = "Time (min)",
-         ylab = "Observed − fitted (percentage points)", main = name)
-    abline(h = 0, lty = 2)
-  }
+for (product in unique(study$data$product)) {
+  plot_kinetic_diagnostics(study, product)
 }
 ```
+
+Points are positive-time observed means. Lines connect fitted values at observed times; residuals are observed minus fitted in percentage points. Residual axes share a common scale across products. Failed models are not drawn and remain identified in the metrics table. If all fits fail, observations and an explicit diagnostic message are shown.
 
 ## Discussion and limitations
 

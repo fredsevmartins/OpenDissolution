@@ -59,4 +59,7 @@ jobs:
             outputs/user-raw/
             outputs/app-desktop.png
             outputs/app-mobile.png
+            outputs/app-kinetics.png
+            outputs/browser-report.html
+            outputs/browser-raw-report.html
             outputs/app.log

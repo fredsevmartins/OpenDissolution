@@ -44,6 +44,9 @@ app_ui <- function() {
           shiny::tabPanel("Comparison", shiny::tableOutput("factors"), tags$h3("Time points and variability"),
             shiny::tableOutput("times"), tags$h3("Unit bootstrap"), shiny::tableOutput("bootstrap")),
           shiny::tabPanel("Kinetics", tags$h3("Fits to mean profiles"), shiny::tableOutput("kinetics"),
+            shiny::selectInput("kinetic_product", "Product for diagnostic plots", choices = NULL),
+            shiny::plotOutput("kinetic_plot", height = "650px"),
+            tags$p(class = "muted", "Points are observed means; lines connect fitted values at observed times. Residuals are observed minus fitted. Failed models are not drawn; inspect their recorded status above."),
             tags$h3("Parameters by unit"), shiny::tableOutput("unit_summary"),
             tags$p(class = "muted", "Asymptote fixed at 100%. Parameter mean intervals bootstrap the fitted units. Failures are recorded; fits do not prove a release mechanism.")),
           shiny::tabPanel("Quantification", shiny::tableOutput("calibration_metrics"),
@@ -66,6 +69,12 @@ app_server <- function(input, output, session) {
   result <- shiny::reactiveVal(NULL)
   error <- shiny::reactiveVal("")
   signature <- shiny::reactiveVal(NULL)
+  check_upload <- function(file, description) {
+    if (is.null(file) || length(file$datapath) != 1L || is.na(file$datapath) || !nzchar(file$datapath)) {
+      stop("Upload the ", description, " CSV file.")
+    }
+    if (!file.exists(file$datapath)) stop("The uploaded ", description, " file is no longer available. Upload it again.")
+  }
   settings <- shiny::reactive({
     ids <- c("source", "mode", "reference", "test", "title", "protocol", "iterations", "seed",
       "format", "mc", "mc_draws", "mc_seed", "signal_sd", "dilution_cv", "volume_cv", "dose_cv", "withdrawal_cv",
@@ -86,6 +95,7 @@ app_server <- function(input, output, session) {
   shiny::observeEvent(list(input$source, input$mode, input$samples, input$format), {
     tryCatch({
       p <- paths()
+      if (!file.exists(p$input)) return(NULL)
       d <- read_study_table(p$input, p$sep, p$dec)
       products <- unique(d$product)
       if (length(products)) {
@@ -100,6 +110,10 @@ app_server <- function(input, output, session) {
     error(""); result(NULL)
     signature(settings())
     tryCatch({
+      if (identical(input$source, "upload")) {
+        check_upload(input$samples, if (input$mode == "raw") "sample signals" else "dissolution profiles")
+        if (input$mode == "raw") check_upload(input$calibration, "calibration standards")
+      }
       p <- paths()
       shiny::req(p$input)
       if (input$mode == "raw" && is.null(p$calibration)) stop("Upload the calibration table.")
@@ -123,7 +137,16 @@ app_server <- function(input, output, session) {
           sep = p$sep, dec = p$dec, uncertainty = uncertainty)
       })
       result(value)
-    }, error = function(e) error(conditionMessage(e)))
+    }, error = function(e) {
+      message <- conditionMessage(e)
+      error(if (nzchar(message)) message else "Analysis could not start. Check the required inputs and try again.")
+    })
+  })
+  shiny::observeEvent(result(), {
+    value <- result()
+    products <- unique(value$study$data$product)
+    selected <- if (length(input$kinetic_product) == 1L && input$kinetic_product %in% products) input$kinetic_product else value$study$comparison$reference
+    shiny::updateSelectInput(session, "kinetic_product", choices = products, selected = selected)
   })
   current <- shiny::reactive({
     shiny::req(result())
@@ -154,19 +177,16 @@ app_server <- function(input, output, session) {
   output$times <- shiny::renderTable(display_table(current()$study$comparison$selection))
   output$bootstrap <- shiny::renderTable(display_table(current()$study$bootstrap$summary))
   output$kinetics <- shiny::renderTable(display_table(current()$study$kinetics$metrics, 4))
+  output$kinetic_plot <- shiny::renderPlot({
+    study <- current()$study
+    product <- if (length(input$kinetic_product) == 1L && input$kinetic_product %in% unique(study$data$product)) input$kinetic_product else study$comparison$reference
+    plot_kinetic_diagnostics(study, product)
+  })
   output$unit_summary <- shiny::renderTable(display_table(current()$study$unit_kinetics$summary, 4))
   output$calibration_metrics <- shiny::renderTable({ shiny::req(current()$raw); display_table(current()$raw$calibration$metrics, 6) })
   output$calibration_plot <- shiny::renderPlot({
     shiny::req(current()$raw)
-    cal <- current()$raw$calibration
-    d <- cal$diagnostics
-    old <- par(mfrow = c(1, 2), mar = c(4.5, 4.5, 2, 1)); on.exit(par(old))
-    plot(d$concentration_mg_ml, d$signal, pch = 19, col = "#0072B2",
-      xlab = "Concentration (mg/mL)", ylab = "Signal (AU)", main = "Calibration")
-    abline(cal$fit, col = "#D55E00", lwd = 2)
-    plot(d$concentration_mg_ml, d$residual_signal, pch = 19, col = "#0072B2",
-      xlab = "Concentration (mg/mL)", ylab = "Residual (AU)", main = "Residuals")
-    abline(h = 0, lty = 2)
+    plot_calibration_diagnostics(current()$raw$calibration)
   })
   output$raw_audit <- shiny::renderTable({ shiny::req(current()$raw); display_table(head(current()$raw$quantified$audit, 16), 5) })
   output$mc_summary <- shiny::renderTable({ shiny::req(current()$study$analytical_uncertainty); display_table(current()$study$analytical_uncertainty$summary) })

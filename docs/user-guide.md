@@ -23,7 +23,9 @@ Use R 4.5.0 to reproduce the reference environment. Compiling packages on Linux 
 
 Format: `product,batch,unit,time_min,percent`. Comma/decimal point, semicolon/decimal comma, and tab/decimal point are supported. Thousands separators are not accepted. Identifiers are preserved as text.
 
-Simulated examples are identified in the interface and report. Uploaded data are not automatically classified as actual or validated experiments. If any input changes, previous results and exports become unavailable until the analysis is rerun.
+Simulated examples are identified in the interface and report. Uploaded data are not automatically classified as actual or validated experiments. If study inputs or analysis settings change, previous results and exports become unavailable until the analysis is rerun. Selecting a different product for diagnostic plots only changes the view and does not require rerunning the study.
+
+If you click Run analysis without the required files, the application identifies the missing profiles, sample signals, or calibration standards. Upload the requested file and run again; no previous result is offered as a successful new analysis.
 
 ## Analyze signals
 
@@ -65,6 +67,8 @@ API CVs are **fractions** (0.01 = 1%). These numbers illustrate syntax, not reco
 ## Results
 
 `report.html` is standalone and requires neither internet access nor Quarto. The ZIP includes tables, plots, validated data, individual parameters, fit failures, settings, metadata, and `session-info.txt`. Raw mode adds imported standards/samples, calibration diagnostics, and mass balance. Optional propagation adds settings, percentiles, draws, and rejection reasons.
+
+The report plots observed means and fitted values for both products, with residuals on a shared scale. Lines connect fitted values at the observed times rather than adding new observations. Failed models are omitted from plots and identified in the metrics table; all-fit failures retain observed data and an explicit message. Raw-mode reports also plot calibration and signal residuals and list the complete standard-level diagnostics. In the interface, choose the product on the Kinetics tab to inspect the same diagnostics before downloading.
 
 Files uploaded through the interface remain in the local session and are removed when it ends. Save downloads before leaving. A temporary directory for an invalid analysis may exist until session end; it is not shown as a completed result. The implemented analysis workflow does not send data to an external analysis service.
 

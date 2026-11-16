@@ -21,14 +21,41 @@ html_table <- function(data) {
     "</tr></thead><tbody>", paste(rows, collapse = ""), "</tbody></table></div>")
 }
 
-write_html_report <- function(study, file, raw = NULL) {
-  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+report_figure <- function(draw, id, title, caption, width = 9, height = 5) {
+  if (!grepl("^[a-z][a-z0-9-]*$", id)) stop("Invalid report figure identifier.")
   image <- tempfile(fileext = ".svg")
   on.exit(unlink(image))
-  svg(image, width = 9, height = 5)
-  tryCatch(plot_profiles(study$data, study$summary), finally = dev.off())
+  svg(image, width = width, height = height)
+  device <- dev.cur()
+  tryCatch(draw(), finally = dev.off(device))
   svg_text <- readLines(image, warn = FALSE)
   svg_text <- paste(svg_text[seq.int(which(grepl("<svg", svg_text, fixed = TRUE))[1], length(svg_text))], collapse = "\n")
+  # Cairo reuses glyph/clip IDs across devices. Namespace each embedded figure.
+  svg_text <- gsub('id="([^"]+)"', paste0('id="', id, '-\\1"'), svg_text, perl = TRUE)
+  svg_text <- gsub('href="#([^"]+)"', paste0('href="#', id, '-\\1"'), svg_text, perl = TRUE)
+  svg_text <- gsub('url\\(#([^)]*)\\)', paste0('url(#', id, '-\\1)'), svg_text, perl = TRUE)
+  svg_text <- sub("<svg ", paste0('<svg role="img" aria-labelledby="', id, '-title ', id, '-description" '),
+                  svg_text, fixed = TRUE)
+  opening <- regexpr("<svg[^>]*>", svg_text, perl = TRUE)
+  end <- opening[1] + attr(opening, "match.length") - 1L
+  svg_text <- paste0(substr(svg_text, 1, end), '<title id="', id, '-title">', html_escape(title),
+    '</title><desc id="', id, '-description">', html_escape(caption), '</desc>',
+    substr(svg_text, end + 1L, nchar(svg_text)))
+  paste0('<figure id="', id, '-figure">', svg_text, '<figcaption>', html_escape(caption), '</figcaption></figure>')
+}
+
+write_html_report <- function(study, file, raw = NULL) {
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  profile_figure <- report_figure(function() plot_profiles(study$data, study$summary), "profiles",
+    "Dissolution profiles", "Light lines: units. Bold lines: means. Bars: ±1 standard deviation.")
+  products <- unique(study$data$product)
+  kinetic_figures <- vapply(seq_along(products), function(i) {
+    product <- products[i]
+    report_figure(function() plot_kinetic_diagnostics(study, product), paste0("kinetics-", i),
+      paste("Kinetic diagnostics:", product),
+      paste0(product, ": observed positive-time means and fitted values at observed times (top); observed-minus-fitted residuals in percentage points (bottom). Lines connect sampled times. Residual axes share a common scale across products. Failed models are not drawn; inspect their status in the metrics table."),
+      height = 7)
+  }, character(1))
   cmp <- study$comparison
   title <- if (!is.null(study$metadata$title) && nzchar(study$metadata$title)) study$metadata$title else "Dissolution study"
   metadata <- data.frame(field = names(study$metadata), value = unlist(study$metadata, use.names = FALSE))
@@ -48,16 +75,22 @@ write_html_report <- function(study, file, raw = NULL) {
     paste0("<p>Rule: ", html_escape(study$settings$criteria_version), ". Time points used (min): ",
       paste(cmp$used_times, collapse = ", "), ".</p>"),
     "<p>Conservative selection includes time points through the first where either mean exceeds 85%. Checks require 12 units per product, three positive time points, and CV up to 20% at the first time / 10% at later selected times. They do not cover every protocol or regulatory requirement.</p>",
-    svg_text, "<p>Light lines: units. Bold lines: means. Bars: ±1 standard deviation.</p>",
+    profile_figure,
     "<h2>Descriptive statistics and selection</h2>", html_table(study$summary), html_table(cmp$selection),
     "<h2>Unit bootstrap</h2>", html_table(study$bootstrap$summary),
     "<p>Exploratory 95% percentile interval; whole units independently resampled by product at fixed times. Does not propagate calibration/preparation uncertainty or remedy conventional f₂ inapplicability.</p>",
     "<h2>Mean-profile kinetics</h2>", html_table(study$kinetics$metrics), html_table(study$kinetics$parameters),
+    kinetic_figures,
     "<p>First-order and Weibull fits to means, with asymptote fixed at 100%. RMSE/AIC are exploratory diagnostics: these fits do not model temporal correlation or between-unit heterogeneity. Compare AIC only for the same observations and product. A fixed plateau can be inappropriate.</p>",
     "<h2>Individual-unit kinetics</h2>", html_table(study$unit_kinetics$summary),
     "<p>Individual parameters: k in min⁻¹; alpha in minutes; beta dimensionless. lower_mean_95/upper_mean_95 are bootstrap percentiles for mean parameters across successfully fitted units. They are not prediction intervals and exclude analytical uncertainty. With failures, the summary is conditional on fitted units; inspect n_failed and individual files.</p>")
   if (!is.null(raw)) sections <- c(sections, "<h2>Calibration and quantification</h2>",
     html_table(raw$calibration$metrics),
+    report_figure(function() plot_calibration_diagnostics(raw$calibration), "calibration",
+      "Calibration and residual diagnostics",
+      "Synthetic or user-supplied standards and the fitted calibration line (left); signal residuals by nominal concentration (right). Replicate readings may overlap. Residuals and R² alone do not validate an analytical method.",
+      height = 4.5),
+    "<h3>Standard-level calibration diagnostics</h3>", html_table(raw$calibration$diagnostics),
     "<p>Unweighted linear regression with a free intercept; concentration in mg/mL, volumes in mL, dose in mg. Q = 100 × [V × c + previously withdrawn mass] / dose. Only immediate replacement with drug-free medium. Extrapolation is rejected. R² does not validate the analytical method.</p>")
   if (!is.null(study$analytical_uncertainty)) sections <- c(sections,
     "<h2>Optional analytical propagation</h2>", html_table(study$analytical_uncertainty$settings),

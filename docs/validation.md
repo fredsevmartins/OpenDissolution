@@ -26,6 +26,8 @@ The script checks the version and compares the external package, stored values, 
 - Decimal-comma CSV and identifiers such as `001`.
 - User-content escaping in HTML, ZIP generation, uploads, invalid inputs, and stale-result invalidation.
 - Complete output publication without overwriting nonempty destinations or leaving partial analyses.
+- Specific missing-upload errors, recovery after supplying files, and view-only diagnostic selection without stale-result invalidation.
+- Standalone diagnostic figures with unique SVG identifiers, valid internal references, escaped captions, and partial/total fit-failure handling.
 
 ## Run checks
 

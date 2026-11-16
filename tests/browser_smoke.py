@@ -5,6 +5,7 @@ import re
 import time
 import urllib.request
 import zipfile
+from html.parser import HTMLParser
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -30,6 +31,32 @@ def choose(page, element, value):
     }""", {"id": element, "value": value})
 
 
+def check_report(path, figures):
+    class Audit(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.figures = 0
+            self.ids = []
+            self.references = []
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == "svg":
+                self.figures += 1
+                assert attrs.get("role") == "img"
+            if "id" in attrs:
+                self.ids.append(attrs["id"])
+            for key in ("href", "xlink:href"):
+                if attrs.get(key, "").startswith("#"):
+                    self.references.append(attrs[key][1:])
+    report = path.read_text()
+    audit = Audit()
+    audit.feed(report)
+    assert audit.figures == figures
+    assert len(audit.ids) == len(set(audit.ids))
+    assert set(audit.references) <= set(audit.ids)
+    assert "Kinetic diagnostics: Reference" in report and "Kinetic diagnostics: Test" in report
+
+
 with sync_playwright() as p:
     executable = os.environ.get("OPENDISSOLUTION_BROWSER")
     browser = p.chromium.launch(executable_path=executable, headless=True,
@@ -44,15 +71,46 @@ with sync_playwright() as p:
     page.locator("summary").filter(has_text="Statistical settings").click()
     page.locator("#iterations").fill("100")
     page.locator("#iterations").press("Tab")
+    page.locator("#source input[value=upload]").check()
+    page.locator("#analyze").click()
+    expect(page.locator("#status")).to_contain_text("Upload the dissolution profiles CSV file.")
+    expect(page.locator("#status [role=alert]")).to_be_visible()
+    expect(page.locator("#report")).to_have_count(0)
+    choose(page, "mode", "raw")
+    page.locator("#analyze").click()
+    expect(page.locator("#status")).to_contain_text("Upload the sample signals CSV file.")
+    page.locator("#samples").set_input_files(str(ROOT / "data/raw/samples.csv"))
+    expect(page.locator("#samples_progress")).to_contain_text("Upload complete")
+    page.locator("#analyze").click()
+    expect(page.locator("#status")).to_contain_text("Upload the calibration standards CSV file.")
+    page.locator("#calibration").set_input_files(str(ROOT / "data/raw/calibration.csv"))
+    expect(page.locator("#calibration_progress")).to_contain_text("Upload complete")
+    page.locator("#analyze").click()
+    expect(page.locator("#status")).to_contain_text("User-supplied data", timeout=60000)
+    with page.expect_download() as info:
+        page.locator("#report").click()
+    info.value.save_as(str(OUT / "browser-raw-report.html"))
+    check_report(OUT / "browser-raw-report.html", 4)
+    assert "Standard-level calibration diagnostics" in (OUT / "browser-raw-report.html").read_text()
+    page.locator("a[data-value='Kinetics']").click()
+    expect(page.locator("#kinetic_plot img")).to_be_visible()
+    previous_plot = page.locator("#kinetic_plot img").get_attribute("src")
+    choose(page, "kinetic_product", "Test")
+    expect(page.locator("#kinetic_plot img")).not_to_have_attribute("src", previous_plot)
+    expect(page.locator("#status")).to_contain_text("User-supplied data")
+    page.screenshot(path=str(OUT / "app-kinetics.png"), full_page=True)
+    page.locator("#source input[value=example]").check()
+    choose(page, "mode", "profiles")
     page.locator("#analyze").click()
     expect(page.locator("#status")).to_contain_text("Implemented checks met", timeout=60000)
+    page.locator("a[data-value='Profiles']").click()
     page.screenshot(path=str(OUT / "app-desktop.png"), full_page=True)
     page.locator("a[data-value='Comparison']").click()
     expect(page.locator("#factors")).to_contain_text(re.compile(r"78\.428"))
     with page.expect_download() as info:
         page.locator("#report").click()
     info.value.save_as(str(OUT / "browser-report.html"))
-    assert "<svg" in (OUT / "browser-report.html").read_text()
+    check_report(OUT / "browser-report.html", 3)
     with page.expect_download() as info:
         page.locator("#bundle").click()
     info.value.save_as(str(OUT / "browser-results.zip"))
@@ -96,4 +154,4 @@ with sync_playwright() as p:
     assert not page_errors, page_errors
     browser.close()
 
-print("Browser: example, valid/invalid uploads, stale results, HTML, ZIP, raw mode, and mobile layout passed.")
+print("Browser: missing-file recovery, diagnostics, example, valid/invalid uploads, stale results, HTML, ZIP, raw mode, and mobile layout passed.")

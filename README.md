@@ -1,4 +1,4 @@
-# OpenDissolution 1.0.1
+# OpenDissolution 1.0.2
 
 A local **R/Shiny** application for pharmaceutical dissolution studies: user files or examples, quantification from analytical signals, f₁/f₂ comparisons, mean and individual-unit kinetics, exploratory uncertainty analysis, and exportable reports and results.
 
@@ -27,6 +27,8 @@ Rscript scripts/analyze.R raw my_samples.csv my_calibration.csv outputs/my_raw_s
 ```
 
 These commands expect comma/decimal-point CSV. Other formats, metadata, and optional analytical uncertainty propagation are available through the interface and R API documented in the guide. Results include `report.html`, validated data, an audit trail, individual-unit models, settings, warnings, and environment information. The user workflow requires a new or empty directory and publishes the directory only after export is complete, preventing results from different runs from being mixed.
+
+Standalone reports include observed mean profiles, fitted values and residuals for each product, and explicit fit-failure status. Raw-mode reports also include calibration/residual plots and a standard-level diagnostics table. Figures are embedded and do not require internet access. Missing uploads receive specific messages before analysis begins.
 
 ## Complete demonstration study
 

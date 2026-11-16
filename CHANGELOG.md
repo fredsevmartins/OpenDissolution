@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2
+
+- Show specific messages for missing profile, sample-signal, or calibration uploads, including unavailable uploaded files and recovery after a failed submission.
+- Add mean-profile fits and residual plots for each product to standalone reports, with explicit partial/total fit-failure handling.
+- Embed calibration and residual plots and the complete standard-level diagnostic table in raw-mode reports.
+- Share diagnostic plotting helpers between reports and the interface; changing the product shown in a diagnostic plot does not invalidate the analysis.
+- Namespace inline SVG identifiers and provide accessible figure descriptions so multiple embedded plots render independently.
+- Add server, numerical/report, and browser regression coverage for the new workflows. Analytical formulas and input data remain unchanged.
+
 ## 1.0.1
 
 - Translate the interface, reports, documentation, code comments, validation messages, and test descriptions into English.

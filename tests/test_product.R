@@ -127,4 +127,53 @@ check("export does not mix runs or leave incomplete analysis", {
     !any(grepl("^\\.opendissolution-", list.files(parent, all.files = TRUE))))
   unlink(parent, recursive = TRUE)
 })
+check("report embeds distinct, accessible diagnostic SVGs without external assets", {
+  folder <- tempfile()
+  result <- run_project("raw", "data/raw/samples.csv", folder,
+    calibration_input = "data/raw/calibration.csv", iterations = 100)
+  html <- paste(readLines(file.path(folder, "report.html"), warn = FALSE), collapse = "\n")
+  matches <- function(pattern) regmatches(html, gregexpr(pattern, html, perl = TRUE))[[1]]
+  stopifnot(length(matches("<svg\\b")) == 4L, length(matches('<svg role="img"')) == 4L,
+    grepl("Kinetic diagnostics: Reference", html, fixed = TRUE),
+    grepl("Kinetic diagnostics: Test", html, fixed = TRUE),
+    grepl("Calibration and residual diagnostics", html, fixed = TRUE),
+    grepl("Standard-level calibration diagnostics", html, fixed = TRUE),
+    !grepl('src="https://', html, fixed = TRUE))
+  ids <- gsub('^id="|"$', "", matches('\\bid="[^"]+"'))
+  hrefs <- gsub('^href="#|"$', "", matches('href="#[^"]+"'))
+  clips <- gsub('^url\\(#|\\)$', "", matches('url\\(#[^)]+\\)'))
+  stopifnot(!anyDuplicated(ids), all(c(hrefs, clips) %in% ids),
+            all(c("profiles-title", "kinetics-1-title", "kinetics-2-title", "calibration-title") %in% ids))
+  exported <- read.csv(file.path(folder, "kinetics_residuals.csv"))
+  stopifnot(max(abs(exported$residual - (exported$observed - exported$fitted))) < 1e-8,
+    max(abs(exported$residual - result$study$kinetics$residuals$residual)) < 1e-10)
+  unlink(folder, recursive = TRUE)
+})
+check("diagnostics preserve observations and record partial or total fit failure", {
+  data <- read_profiles("data/example_profiles.csv")
+  partial <- analyze_profiles(data[data$time_min %in% c(0, 5, 10, 15), ], iterations = 100)
+  stopifnot(all(partial$kinetics$metrics$status[partial$kinetics$metrics$model == "first_order"] == "ok"),
+            all(partial$kinetics$metrics$status[partial$kinetics$metrics$model == "weibull"] != "ok"))
+  image <- tempfile(fileext = ".pdf"); pdf(image)
+  before <- par(c("mfrow", "mar", "cex", "mex"))
+  plotted <- plot_kinetic_diagnostics(partial, "Reference")
+  stopifnot(identical(before, par(c("mfrow", "mar", "cex", "mex"))),
+    identical(plotted$observed$time_min, c(5, 10, 15)),
+    all(plotted$fits$model == "first_order"),
+    max(abs(plotted$fits$residual - (plotted$fits$observed - plotted$fits$fitted))) < 1e-8)
+  dev.off(); unlink(image)
+  failed <- analyze_profiles(data[data$time_min %in% c(0, 5, 10), ], iterations = 100)
+  stopifnot(all(failed$kinetics$metrics$status != "ok"))
+  folder <- tempfile(); export_study(failed, folder)
+  stopifnot(file.exists(file.path(folder, "report.html")))
+  unlink(folder, recursive = TRUE)
+})
+check("figure failures close their device and untrusted captions remain escaped", {
+  before <- dev.cur()
+  expect_error(report_figure(function() stop("diagnostic draw failed"), "failed", "Title", "Caption"), "draw failed")
+  stopifnot(identical(dev.cur(), before))
+  figure <- report_figure(function() { plot(1, 1) }, "caption", "<script>alert(1)</script>", "A < B & C")
+  stopifnot(grepl("&lt;script&gt;", figure, fixed = TRUE), !grepl("<script>", figure, fixed = TRUE),
+            grepl("A &lt; B &amp; C", figure, fixed = TRUE))
+})
 cat(passed, "product test groups passed.\n")
