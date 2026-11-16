@@ -1,0 +1,7 @@
+source("R/load.R", encoding = "UTF-8")
+source("R/verification.R", encoding = "UTF-8")
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) != 2L) stop("Usage: Rscript scripts/validate_study.R case.dcf new_output_directory")
+result <- run_verification(args[1], args[2])
+cat(if (result$passed) "NUMERICAL AGREEMENT" else "COMPARISON FAILED", "\nDossier:", result$output, "\n")
+quit(status = if (result$passed) 0L else 1L)

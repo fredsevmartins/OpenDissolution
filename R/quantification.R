@@ -59,8 +59,12 @@ quantify_samples <- function(samples, calibration) {
       any(d$aliquot_concentration_mg_ml > calibration$range[2] + tolerance)) {
     stop("Aliquot concentration is outside the calibration range; review preparation and dilution. No automatic extrapolation.")
   }
-  # Remove only floating-point roundoff at the physical zero boundary.
-  near_zero <- d$aliquot_concentration_mg_ml < 0 & d$aliquot_concentration_mg_ml >= -tolerance
+  # OLS intercept cancellation can leave either sign at an exact physical zero.
+  # Positive concentrations are snapped only within a machine-precision bound,
+  # not the broader range-check tolerance or an analytical detection limit.
+  zero_roundoff <- 8 * .Machine$double.eps * pmax(1, abs(d$signal), abs(calibration$intercept)) / calibration$slope
+  near_zero <- (d$aliquot_concentration_mg_ml < 0 & d$aliquot_concentration_mg_ml >= -tolerance) |
+    (calibration$range[1] == 0 & abs(d$aliquot_concentration_mg_ml) <= zero_roundoff)
   d$aliquot_concentration_mg_ml[near_zero] <- 0
   d$vessel_concentration_mg_ml <- d$aliquot_concentration_mg_ml * d$dilution_factor
   d$mass_in_vessel_mg <- d$vessel_concentration_mg_ml * d$vessel_volume_ml

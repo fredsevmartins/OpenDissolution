@@ -14,7 +14,7 @@ analyze_profiles <- function(data, reference = "Reference", test = "Test", itera
       bootstrap = bootstrap_f2(data, comparison, iterations, seed), kinetics = fit_kinetics(summary),
       unit_kinetics = fit_unit_kinetics(data, iterations, seed), metadata = metadata,
       settings = list(iterations = iterations, seed = seed, criteria_version = "conservative-f2-v1",
-        version = if (file.exists("VERSION")) trimws(readLines("VERSION", warn = FALSE)) else "1.0.2"))
+        version = if (file.exists("VERSION")) trimws(readLines("VERSION", warn = FALSE)) else "1.1.0"))
   }, warning = function(w) { warnings <<- c(warnings, conditionMessage(w)); invokeRestart("muffleWarning") })
   result$warnings <- unique(warnings)
   result

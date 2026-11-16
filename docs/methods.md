@@ -16,6 +16,8 @@ This conservative selection is an explicit implementation choice, not a claim of
 
 Unweighted linear OLS of signal versus concentration with a free intercept. Requires at least four standards, three distinct nonnegative levels, a positive slope, and finite values. These structural requirements do not validate calibration. Signal is converted to aliquot concentration, then multiplied by the dilution factor. Out-of-range values are rejected except for negligible floating-point tolerance at physical zero.
 
+When calibration includes zero, positive or negative intercept-cancellation errors within `8 * machine_epsilon * max(1, abs(signal), abs(intercept)) / slope` are set to exact zero. The existing small negative boundary tolerance also applies. This prevents a numerical artifact from turning undefined zero-time CV into a finite value. It is a floating-point treatment, not blank subtraction, a detection limit, or truncation of measured concentrations above that numerical bound.
+
 Concentrations are mg/mL, volumes mL, and dose mg. Only immediate replacement with drug-free medium is supported, assuming a homogeneous, constant vessel volume per unit. Cumulative mass = current vessel mass + previously withdrawn mass; the current withdrawal is not counted twice. The dose is nominal as supplied, without automatic assay correction. Sampling without replacement is unsupported.
 
 ## Two distinct uncertainty analyses

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Add an experimental validation protocol, case/reference templates, and an independent review record; actual laboratory validation remains pending.
+- Compare complete deterministic study metrics with independently prepared reference values and prespecified absolute/relative tolerances.
+- Preserve failed comparisons, input/reference/protocol/code snapshots, provenance hashes, and environment evidence without overwriting prior dossiers.
+- Add separately implemented Python arithmetic references for synthetic profile and raw workflows, covering 169 and 896 metrics respectively.
+- Correct positive machine-roundoff at an exact zero concentration so zero-time CV remains undefined; preserve positive concentrations above the numerical cancellation bound.
+- Add verification regression tests, reference-reproduction checks, and dossier artifacts to continuous integration.
+
 ## 1.0.2
 
 - Show specific messages for missing profile, sample-signal, or calibration uploads, including unavailable uploaded files and recovery after a failed submission.

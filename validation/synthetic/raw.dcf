@@ -1,0 +1,16 @@
+Case-ID: SYNTHETIC-RAW-001
+Data-Type: synthetic
+Mode: raw
+Input: samples.csv
+Calibration: calibration.csv
+Reference-Product: Reference
+Test-Product: Test
+Expected-Results: expected-raw.csv
+Study-Description: Arithmetic workflow fixture; no laboratory observations.
+Reference-Method: Known calibration line and mass balance; standard-library Python arithmetic.
+Reference-Author: OpenDissolution synthetic reference generator; no independent human sign-off.
+Reference-Date: 2026-11-16
+Protocol-ID: OD-SYNTHETIC-001
+Protocol-Version: 1
+Protocol: protocol.md
+Reference-Evidence: generate_reference.py

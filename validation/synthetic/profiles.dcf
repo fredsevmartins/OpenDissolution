@@ -1,0 +1,15 @@
+Case-ID: SYNTHETIC-PROFILES-001
+Data-Type: synthetic
+Mode: profiles
+Input: profiles.csv
+Reference-Product: Reference
+Test-Product: Test
+Expected-Results: expected-profiles.csv
+Study-Description: Arithmetic workflow fixture; no laboratory observations.
+Reference-Method: Standard-library Python arithmetic; independent of the R implementation.
+Reference-Author: OpenDissolution synthetic reference generator; no independent human sign-off.
+Reference-Date: 2026-11-16
+Protocol-ID: OD-SYNTHETIC-001
+Protocol-Version: 1
+Protocol: protocol.md
+Reference-Evidence: generate_reference.py

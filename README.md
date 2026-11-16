@@ -1,4 +1,4 @@
-# OpenDissolution 1.0.2
+# OpenDissolution 1.1.0
 
 A local **R/Shiny** application for pharmaceutical dissolution studies: user files or examples, quantification from analytical signals, f₁/f₂ comparisons, mean and individual-unit kinetics, exploratory uncertainty analysis, and exportable reports and results.
 
@@ -18,6 +18,17 @@ Open **http://127.0.0.1:3838**. Select an example or upload your CSV files, choo
 `renv.lock` records package versions; setup restores them. Installing source packages on Linux may require a C/C++ compiler, make, and `libuv1-dev`. Quarto is needed only to render example `.qmd` documents; user reports are generated directly by the application.
 
 Read the [user guide](docs/user-guide.md), [methods and assumptions](docs/methods.md), [independent numerical verification](docs/validation.md), and [changelog](CHANGELOG.md).
+
+## Prepare an experimental validation study
+
+The [experimental validation protocol](docs/scientific-validation-protocol.md) defines study records, independent calculations, prespecified tolerances, deviation handling, and review. The [verification workflow](validation/README.md) compares every declared metric and preserves inputs, reference evidence, source code, hashes, and numerical discrepancies in a dossier. Included references are independently implemented synthetic arithmetic cases; experimental validation remains pending.
+
+```sh
+Rscript scripts/validate_study.R validation/synthetic/profiles.dcf outputs/validation-profiles
+Rscript scripts/validate_study.R validation/synthetic/raw.dcf outputs/validation-raw
+```
+
+Each command requires a new or empty output directory. For real studies, complete the provided case, protocol, reference-table, and review templates using anonymized laboratory data and independently prepared expected results. Numerical agreement is separate from scientific acceptance.
 
 ## Analyze your own files
 
@@ -62,6 +73,7 @@ Rscript scripts/run_analysis.R
 Rscript tests/run_tests.R
 Rscript tests/test_product.R
 Rscript tests/test_app.R
+Rscript tests/test_verification.R
 ```
 
 See the [raw-data dictionary](data/raw/README.md). Inputs explicitly specify volumes, dose, and replacement mode; concentrations outside the calibration range are rejected. Detailed results are in `outputs/raw-example/`. The profile bootstrap interval does not include calibration or preparation uncertainty.
@@ -124,6 +136,7 @@ Automation uses Ubuntu 24.04, R 4.5.0, and Quarto 1.11.9, installs `libuv1-dev`,
 | `scripts/` | Execution, setup, and example generation |
 | `reports/` | Parameterized Quarto report |
 | `tests/` | Numerical, validation, server, and browser checks |
+| `validation/` | Independent synthetic references, experimental templates, and dossier instructions |
 | `docs/` | User guide, scientific planning, methods, and verification evidence |
 | `outputs/` | Local results; not version controlled |
 

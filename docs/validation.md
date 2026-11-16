@@ -1,5 +1,11 @@
 # Verification evidence
 
+## Experimental validation preparation
+
+The [experimental protocol](scientific-validation-protocol.md) and [executable dossier workflow](../validation/README.md) provide prespecified acceptance, reference provenance, deviation handling and independent review templates. No actual experimental dataset has been supplied; experimental validation is pending.
+
+The new synthetic references use a separate Python implementation, known calibration coefficients and hand-calculable mass-balance checkpoints. Complete profile and raw comparisons cover 169 and 896 deterministic metrics. Normal verification tests also check malformed/incomplete references, explicit undefined values, exact identifiers, numerical discrepancy retention, CLI failure status and evidence integrity. These checks do not validate analytical methods, kinetics, bootstrap acceptance or regulatory applicability.
+
 ## Independent numerical cross-check
 
 `tests/fixtures/reference_profiles.csv` contains five small synthetic cases: identity, constant difference, slower test, crossing profiles, and a small difference. External values in `reference_results.csv` were calculated by executing **disprofas 0.2.1** from CRAN, without copying its implementation into this project.
@@ -35,6 +41,7 @@ The script checks the version and compares the external package, stored values, 
 Rscript tests/run_tests.R
 Rscript tests/test_product.R
 Rscript tests/test_app.R
+Rscript tests/test_verification.R
 ```
 
 Automation restores `renv.lock`, runs tests, checks simulated CSV reproduction, exercises both user workflows, renders the Quarto reports, and tests the application in a browser. The remote run associated with a commit is the final automation evidence.

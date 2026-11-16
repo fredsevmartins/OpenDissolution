@@ -1,0 +1,16 @@
+Case-ID: REPLACE_WITH_ANONYMIZED_CASE_ID
+Data-Type: experimental
+Mode: raw
+Input: samples.csv
+Calibration: calibration.csv
+Reference-Product: Reference
+Test-Product: Test
+Expected-Results: expected.csv
+Study-Description: REPLACE_WITH_SCOPE_AND_LABORATORY_DATA_SOURCE
+Reference-Method: REPLACE_WITH_INDEPENDENT_TOOL_AND_VERSION_OR_REVIEWED_WORKSHEET
+Reference-Author: REPLACE_WITH_REFERENCE_CALCULATOR_AND_REVIEWER
+Reference-Date: REPLACE_WITH_YYYY-MM-DD
+Protocol-ID: REPLACE_WITH_APPROVED_PROTOCOL_ID
+Protocol-Version: REPLACE_WITH_PROTOCOL_VERSION
+Protocol: protocol.md
+Reference-Evidence: independent-calculations.txt

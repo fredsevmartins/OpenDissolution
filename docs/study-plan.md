@@ -12,6 +12,8 @@ Define whether the objective is to compare formulations/batches, study kinetics,
 
 ## Further scientific development
 
+Start an experimental study using the [validation protocol](scientific-validation-protocol.md), [case templates and dossier workflow](../validation/README.md). Freeze the design and independent reference before comparing results; keep experimental acceptance and reviewer sign-off separate from automated numerical agreement. Included executable cases are synthetic, and laboratory validation remains pending.
+
 The application provides a Shiny interface, unit kinetics, external numerical cross-checks, and optional analytical propagation; see the methods and user guide. Once the actual design is defined, assess spreadsheet import, free-asymptote models, mixed effects, and robustness on experimental data. Higuchi and Korsmeyer–Peppas require a justified fitting region and are not applied automatically.
 
 ## Initial references

@@ -20,6 +20,15 @@ jobs:
           git diff --exit-code -- data/
       - run: Rscript tests/run_tests.R
       - run: Rscript tests/test_product.R
+      - name: Check independent reference reproduction
+        run: |
+          python3 validation/synthetic/generate_reference.py
+          git diff --exit-code -- validation/synthetic/
+      - run: Rscript tests/test_verification.R
+      - name: Run synthetic verification dossiers
+        run: |
+          Rscript scripts/validate_study.R validation/synthetic/profiles.dcf outputs/verification/profiles
+          Rscript scripts/validate_study.R validation/synthetic/raw.dcf outputs/verification/raw
       - run: Rscript tests/test_app.R
       - run: Rscript scripts/run_analysis.R
       - run: Rscript scripts/run_example.R
@@ -57,6 +66,7 @@ jobs:
             outputs/raw-example/
             outputs/user-profiles/
             outputs/user-raw/
+            outputs/verification/
             outputs/app-desktop.png
             outputs/app-mobile.png
             outputs/app-kinetics.png
