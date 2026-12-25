@@ -1,3 +1,8 @@
+protocol_fields <- c(protocol_id = "Protocol identifier", protocol_version = "Protocol version",
+  protocol_apparatus = "Apparatus", protocol_medium = "Medium", protocol_ph = "pH",
+  protocol_rpm = "Rotation speed (rpm)", protocol_temperature_c = "Temperature (°C)",
+  protocol_volume_ml = "Nominal vessel volume (mL)")
+
 app_ui <- function() {
   tags <- shiny::tags
   shiny::fluidPage(
@@ -18,11 +23,14 @@ app_ui <- function() {
         shiny::selectInput("reference", "Reference product", "Reference"),
         shiny::selectInput("test", "Test product", "Test"),
         shiny::textInput("title", "Study title", "Dissolution study"),
-        shiny::textAreaInput("protocol", "Protocol and experimental conditions", rows = 3,
-          placeholder = "Product, release type, apparatus, medium/pH, rotation speed, temperature, volumes, and protocol identifier."),
+        tags$details(tags$summary("Protocol and experimental conditions"),
+          lapply(names(protocol_fields), function(id) shiny::textInput(id, protocol_fields[[id]])),
+          shiny::textAreaInput("protocol", "Protocol notes", rows = 3,
+            placeholder = "Release type, sampling conditions and other notes.")),
         tags$details(tags$summary("Statistical settings"),
           shiny::numericInput("iterations", "Unit resamples", 1000, min = 100, max = 10000, step = 100),
-          shiny::numericInput("seed", "Bootstrap seed", 2026, min = 0, max = 2147483646, step = 1)),
+          shiny::numericInput("seed", "Bootstrap seed", 2026, min = 0, max = 2147483646, step = 1),
+          shiny::checkboxInput("estimate_plateau", "Fit an additional Weibull model with an estimated plateau", FALSE)),
         shiny::conditionalPanel("input.mode == 'raw'",
           tags$details(tags$summary("Optional analytical propagation"),
             shiny::checkboxInput("mc", "Run uncertainty simulation", FALSE),
@@ -31,6 +39,7 @@ app_ui <- function() {
             shiny::numericInput("mc_seed", "Simulation seed", 2027, min = 0, max = 2147483646, step = 1),
             shiny::numericInput("signal_sd", "Signal SD (AU)", 0, min = 0, step = 0.0001),
             shiny::numericInput("dilution_cv", "Relative dilution uncertainty (%)", 0, min = 0, max = 50, step = 0.1),
+            tags$p(class = "muted", "Applies to diluted measurements. Direct measurements keep a dilution factor of 1."),
             shiny::numericInput("volume_cv", "Relative vessel volume uncertainty (%)", 0, min = 0, max = 50, step = 0.1),
             shiny::numericInput("dose_cv", "Relative dose uncertainty (%)", 0, min = 0, max = 50, step = 0.1),
             shiny::numericInput("withdrawal_cv", "Relative withdrawal uncertainty (%)", 0, min = 0, max = 50, step = 0.1))),
@@ -42,18 +51,20 @@ app_ui <- function() {
         shiny::tabsetPanel(id = "tabs",
           shiny::tabPanel("Profiles", shiny::plotOutput("profiles", height = "430px"), shiny::tableOutput("summary")),
           shiny::tabPanel("Comparison", shiny::tableOutput("factors"), tags$h3("Time points and variability"),
-            shiny::tableOutput("times"), tags$h3("Unit bootstrap"), shiny::tableOutput("bootstrap")),
+            shiny::tableOutput("times"), shiny::uiOutput("cv_violations"),
+            tags$h3("Unit bootstrap"), shiny::tableOutput("bootstrap")),
           shiny::tabPanel("Kinetics", tags$h3("Fits to mean profiles"), shiny::tableOutput("kinetics"),
+            shiny::tableOutput("kinetic_parameters"),
             shiny::selectInput("kinetic_product", "Product for diagnostic plots", choices = NULL),
             shiny::plotOutput("kinetic_plot", height = "650px"),
             tags$p(class = "muted", "Points are observed means; lines connect fitted values at observed times. Residuals are observed minus fitted. Failed models are not drawn; inspect their recorded status above."),
             tags$h3("Parameters by unit"), shiny::tableOutput("unit_summary"),
-            tags$p(class = "muted", "Asymptote fixed at 100%. Parameter mean intervals bootstrap the fitted units. Failures are recorded; fits do not prove a release mechanism.")),
+            tags$p(class = "muted", "Individual fits use a plateau of 100%. Parameter mean intervals bootstrap the fitted units.")),
           shiny::tabPanel("Quantification", shiny::tableOutput("calibration_metrics"),
             shiny::plotOutput("calibration_plot", height = "330px"),
             tags$p(class = "muted", "Linear regression with a free intercept. Check the range and residuals; R² does not validate the method."),
             shiny::tableOutput("raw_audit")),
-          shiny::tabPanel("Analytical uncertainty", shiny::tableOutput("mc_summary"),
+          shiny::tabPanel("Analytical uncertainty", shiny::tableOutput("mc_summary"), shiny::tableOutput("mc_rejections"),
             tags$p(class = "muted", "Normal calibration/signal errors; lognormal preparation/volume/dose factors. Does not combine unit resampling. Rejections are counted; time zero is excluded only as an initial condition without withdrawal.")),
           shiny::tabPanel("Audit", shiny::tableOutput("provenance"), shiny::verbatimTextOutput("warnings"),
             tags$h3("Expected format"), tags$pre("product,batch,unit,time_min,percent"),
@@ -69,6 +80,9 @@ app_server <- function(input, output, session) {
   result <- shiny::reactiveVal(NULL)
   error <- shiny::reactiveVal("")
   signature <- shiny::reactiveVal(NULL)
+  remove_results <- function(value) {
+    if (!is.null(value)) unlink(value$output, recursive = TRUE)
+  }
   check_upload <- function(file, description) {
     if (is.null(file) || length(file$datapath) != 1L || is.na(file$datapath) || !nzchar(file$datapath)) {
       stop("Upload the ", description, " CSV file.")
@@ -78,7 +92,7 @@ app_server <- function(input, output, session) {
   settings <- shiny::reactive({
     ids <- c("source", "mode", "reference", "test", "title", "protocol", "iterations", "seed",
       "format", "mc", "mc_draws", "mc_seed", "signal_sd", "dilution_cv", "volume_cv", "dose_cv", "withdrawal_cv",
-      "samples", "calibration")
+      "samples", "calibration", "estimate_plateau", names(protocol_fields))
     setNames(lapply(ids, function(id) input[[id]]), ids)
   })
   paths <- shiny::reactive({
@@ -106,8 +120,16 @@ app_server <- function(input, output, session) {
       }
     }, error = function(e) NULL)
   }, ignoreNULL = FALSE)
+  shiny::observeEvent(settings(), {
+    if (!is.null(signature()) && !identical(signature(), settings())) {
+      remove_results(result())
+      signature(NULL)
+    }
+  })
   shiny::observeEvent(input$analyze, {
-    error(""); result(NULL)
+    error("")
+    remove_results(result())
+    result(NULL)
     signature(settings())
     tryCatch({
       if (identical(input$source, "upload")) {
@@ -128,13 +150,34 @@ app_server <- function(input, output, session) {
       if (!is.null(uncertainty) && (input$mc_draws > 2000 || input$mc_draws < 100)) stop("Use 100 to 2,000 analytical draws.")
       if (!is.null(uncertainty) && (!is.finite(input$mc_seed) || input$mc_seed < 0 ||
           input$mc_seed > 2147483646 || input$mc_seed != as.integer(input$mc_seed))) stop("Invalid simulation seed.")
-      value <- shiny::withProgress(message = "Analyzing study", value = 0.2, {
+      metadata <- list(title = input$title, protocol = input$protocol,
+        origin = if (input$source == "example") "Entirely simulated data" else "User-supplied data",
+        filename = if (input$source == "example") basename(p$input) else input$samples$name)
+      fields <- setNames(lapply(names(protocol_fields), function(id) {
+        value <- input[[id]]
+        if (is.null(value)) "" else trimws(value)
+      }), names(protocol_fields))
+      metadata <- c(metadata, Filter(nzchar, fields))
+      if (!is.null(metadata$protocol_volume_ml)) {
+        volume <- suppressWarnings(as.numeric(metadata$protocol_volume_ml))
+        if (!is.finite(volume) || volume <= 0) stop("Enter a positive nominal vessel volume in mL.")
+      }
+      input_names <- if (identical(input$source, "upload")) {
+        if (input$mode == "raw") c(samples = input$samples$name, calibration = input$calibration$name)
+        else c(profiles = input$samples$name)
+      }
+      stages <- c(reading = "Reading input files",
+        if (input$mode == "raw") c(calibration = "Fitting calibration", quantification = "Quantifying samples"),
+        bootstrap = "Resampling units", kinetics = "Fitting kinetic models",
+        if (!is.null(uncertainty)) c(uncertainty = "Simulating analytical uncertainty"),
+        export = "Exporting results")
+      value <- shiny::withProgress(message = "Analyzing study", value = 0, {
         run_project(input$mode, p$input, tempfile(tmpdir = work), input$reference, input$test,
-          p$calibration, input$iterations, input$seed,
-          metadata = list(title = input$title, protocol = input$protocol,
-            origin = if (input$source == "example") "Entirely simulated data" else "User-supplied data",
-            filename = if (input$source == "example") basename(p$input) else input$samples$name),
-          sep = p$sep, dec = p$dec, uncertainty = uncertainty)
+          p$calibration, input$iterations, input$seed, metadata = metadata,
+          sep = p$sep, dec = p$dec, uncertainty = uncertainty, input_names = input_names,
+          estimate_plateau = isTRUE(input$estimate_plateau),
+          progress = function(stage) shiny::setProgress(
+            value = (match(stage, names(stages)) - 1) / length(stages), detail = stages[[stage]]))
       })
       result(value)
     }, error = function(e) {
@@ -151,6 +194,7 @@ app_server <- function(input, output, session) {
   current <- shiny::reactive({
     shiny::req(result())
     shiny::validate(shiny::need(identical(signature(), settings()), "Inputs changed: run the analysis again."))
+    shiny::req(dir.exists(result()$output))
     result()
   })
   output$status <- shiny::renderUI({
@@ -159,8 +203,11 @@ app_server <- function(input, output, session) {
     if (is.null(result())) return(tags$div(class = "notice", "Configure the study and click Run analysis. The example uses entirely simulated data."))
     if (!identical(signature(), settings())) return(tags$div(class = "notice", "Inputs changed. Run again to update results and exports."))
     cmp <- current()$study$comparison
-    tags$div(class = "notice", tags$strong(if (cmp$eligible) "Implemented checks met." else "Exploratory comparison only."),
-      tags$p(if (cmp$eligible) "Assess the protocol and experimental conditions before interpreting the result." else paste(cmp$reasons, collapse = " ")),
+    tags$div(class = "notice",
+      tags$strong(if (cmp$eligible) "Implemented checks met." else "Implemented checks not met."),
+      if (!cmp$eligible) tags$p(paste(cmp$reasons, collapse = " ")),
+      if (nzchar(cmp$unavailable_reason)) tags$p("f₁ and f₂ unavailable.") else if (!cmp$eligible)
+        tags$p("The available factors are exploratory."),
       tags$p(current()$study$metadata$origin))
   })
   output$downloads <- shiny::renderUI({
@@ -172,11 +219,19 @@ app_server <- function(input, output, session) {
   output$summary <- shiny::renderTable(display_table(current()$study$summary))
   output$factors <- shiny::renderTable({
     cmp <- current()$study$comparison
-    display_table(data.frame(f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"]), checks = cmp$eligible))
+    display_table(data.frame(f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"]),
+      factors_available = is.finite(cmp$factors[["f2"]]), checks = cmp$eligible))
   }, digits = 3)
   output$times <- shiny::renderTable(display_table(current()$study$comparison$selection))
+  output$cv_violations <- shiny::renderUI({
+    if (nrow(comparison_cv_violations(current()$study$comparison))) {
+      shiny::tagList(shiny::tags$h3("CV violations at selected times"), shiny::tableOutput("cv_details"))
+    }
+  })
+  output$cv_details <- shiny::renderTable(display_table(comparison_cv_violations(current()$study$comparison)))
   output$bootstrap <- shiny::renderTable(display_table(current()$study$bootstrap$summary))
   output$kinetics <- shiny::renderTable(display_table(current()$study$kinetics$metrics, 4))
+  output$kinetic_parameters <- shiny::renderTable(display_table(current()$study$kinetics$parameters, 4))
   output$kinetic_plot <- shiny::renderPlot({
     study <- current()$study
     product <- if (length(input$kinetic_product) == 1L && input$kinetic_product %in% unique(study$data$product)) input$kinetic_product else study$comparison$reference
@@ -190,6 +245,11 @@ app_server <- function(input, output, session) {
   })
   output$raw_audit <- shiny::renderTable({ shiny::req(current()$raw); display_table(head(current()$raw$quantified$audit, 16), 5) })
   output$mc_summary <- shiny::renderTable({ shiny::req(current()$study$analytical_uncertainty); display_table(current()$study$analytical_uncertainty$summary) })
+  output$mc_rejections <- shiny::renderTable({
+    uncertainty <- current()$study$analytical_uncertainty
+    shiny::req(uncertainty, nrow(uncertainty$rejected_reasons) > 0)
+    setNames(uncertainty$rejected_reasons, c("Rejection cause", "Draws"))
+  }, digits = 0)
   output$provenance <- shiny::renderTable(display_table(current()$study$provenance))
   output$warnings <- shiny::renderText({
     w <- current()$study$warnings

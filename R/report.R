@@ -59,8 +59,7 @@ write_html_report <- function(study, file, raw = NULL) {
   cmp <- study$comparison
   title <- if (!is.null(study$metadata$title) && nzchar(study$metadata$title)) study$metadata$title else "Dissolution study"
   metadata <- data.frame(field = names(study$metadata), value = unlist(study$metadata, use.names = FALSE))
-  status <- if (cmp$eligible) "Implemented checks met; assess the experimental context." else
-    paste("Exploratory factors only:", paste(cmp$reasons, collapse = " "))
+  cv_violations <- comparison_cv_violations(cmp)
   sections <- c(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
     paste0("<title>", html_escape(title), " — OpenDissolution</title>"),
@@ -69,7 +68,10 @@ write_html_report <- function(study, file, raw = NULL) {
       " · ", format(Sys.time(), tz = "UTC"), " UTC</p>"),
     '<p class="note">Exploratory analysis. Does not establish equivalence, regulatory acceptance, or method validation. Document the source and study conditions below.</p>',
     "<h2>Study identification and supplied protocol</h2>", html_table(metadata),
-    "<h2>Profile comparison</h2>", paste0("<p>", html_escape(status), "</p>"),
+    "<h2>Profile comparison</h2>", paste0("<p>", html_escape(comparison_checks_message(cmp)), "</p>"),
+    if (nzchar(cmp$unavailable_reason)) paste0("<p>f₁ and f₂ unavailable. ",
+      html_escape(cmp$unavailable_reason), "</p>") else if (!cmp$eligible)
+      "<p>The available factors are exploratory.</p>",
     html_table(data.frame(reference = cmp$reference, test = cmp$test,
       f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"]), n_reference = cmp$n_reference, n_test = cmp$n_test)),
     paste0("<p>Rule: ", html_escape(study$settings$criteria_version), ". Time points used (min): ",
@@ -77,11 +79,14 @@ write_html_report <- function(study, file, raw = NULL) {
     "<p>Conservative selection includes time points through the first where either mean exceeds 85%. Checks require 12 units per product, three positive time points, and CV up to 20% at the first time / 10% at later selected times. They do not cover every protocol or regulatory requirement.</p>",
     profile_figure,
     "<h2>Descriptive statistics and selection</h2>", html_table(study$summary), html_table(cmp$selection),
+    if (nrow(cv_violations)) c("<h3>CV violations at selected times</h3>", html_table(cv_violations)),
     "<h2>Unit bootstrap</h2>", html_table(study$bootstrap$summary),
-    "<p>Exploratory 95% percentile interval; whole units independently resampled by product at fixed times. Does not propagate calibration/preparation uncertainty or remedy conventional f₂ inapplicability.</p>",
+    if (!nzchar(cmp$unavailable_reason)) "<p>The exploratory 95% percentile interval resamples whole units independently by product at fixed times. It reflects variability among units.</p>",
     "<h2>Mean-profile kinetics</h2>", html_table(study$kinetics$metrics), html_table(study$kinetics$parameters),
     kinetic_figures,
-    "<p>First-order and Weibull fits to means, with asymptote fixed at 100%. RMSE/AIC are exploratory diagnostics: these fits do not model temporal correlation or between-unit heterogeneity. Compare AIC only for the same observations and product. A fixed plateau can be inappropriate.</p>",
+    "<p>The standard first-order and Weibull models fit positive-time means with a plateau of 100%. Parameter k is in min⁻¹, alpha is in minutes, and beta is dimensionless. Compare AIC only for the same product and time points. RMSE describes fit on those observed means.</p>",
+    if (isTRUE(study$settings$estimate_plateau))
+      "<p>The additional Weibull model (weibull_free) estimates plateau P as a percentage. Inspect the diagnostic column for nearby bounds, extrapolation, or poor local identifiability. A lower training RMSE alone does not justify the extra parameter.</p>",
     "<h2>Individual-unit kinetics</h2>", html_table(study$unit_kinetics$summary),
     "<p>Individual parameters: k in min⁻¹; alpha in minutes; beta dimensionless. lower_mean_95/upper_mean_95 are bootstrap percentiles for mean parameters across successfully fitted units. They are not prediction intervals and exclude analytical uncertainty. With failures, the summary is conditional on fitted units; inspect n_failed and individual files.</p>")
   if (!is.null(raw)) sections <- c(sections, "<h2>Calibration and quantification</h2>",
@@ -95,11 +100,13 @@ write_html_report <- function(study, file, raw = NULL) {
   if (!is.null(study$analytical_uncertainty)) sections <- c(sections,
     "<h2>Optional analytical propagation</h2>", html_table(study$analytical_uncertainty$settings),
     html_table(study$analytical_uncertainty$summary),
-    "<p>Parametric simulation: jointly normal calibration coefficients from OLS covariance; independent normal signal errors; lognormal preparation, volume, and dose factors. Volume and dose are shared across times within a unit. Standard concentrations are treated as known. Time zero is excluded only as an initial condition without drug/withdrawal. Intervals are conditional on admissible draws; rejections are counted and more than 10% rejection stops calculation. Does not resample units or provide a combined total-uncertainty interval. Assumptions require experimental justification.</p>")
+    if (nrow(study$analytical_uncertainty$rejected_reasons)) c("<h3>Rejections by cause</h3>",
+      html_table(study$analytical_uncertainty$rejected_reasons)),
+    "<p>The simulation uses jointly normal calibration coefficients from OLS covariance, independent normal signal errors, and lognormal preparation, volume and dose factors. Direct readings keep a dilution factor of 1. Volume and dose are shared across times within a unit. Standard concentrations are treated as known. Time zero is excluded only as an initial condition without drug or withdrawal. Intervals describe admissible draws. More than 10% rejection stops calculation. Unit variation is assessed in the separate bootstrap. Assumptions require experimental justification.</p>")
   sections <- c(sections, "<h2>Warnings</h2>",
     if (length(study$warnings)) paste0("<ul>", paste0("<li>", html_escape(study$warnings), "</li>", collapse = ""), "</ul>") else "<p>No data warnings recorded.</p>",
     "<h2>Traceability</h2>", html_table(study$provenance), html_table(as.data.frame(study$settings)),
-    "<p>The results bundle includes validated data, tables, individual fits, residuals, settings, metadata, and session-info.txt. Hashes identify files; they do not demonstrate scientific quality.</p>",
+    "<p>The results bundle includes validated data, tables, individual fits, residuals, settings, metadata, and session-info.txt. Input hashes refer to the original file bytes before CSV import and export.</p>",
     '<footer>References: Moore &amp; Flanner (1996); Costa &amp; Sousa Lobo (2001), DOI 10.1016/S0928-0987(01)00095-1. See docs/methods.md and docs/validation.md in the project.</footer></body></html>')
   writeLines(enc2utf8(sections), file, useBytes = TRUE)
   invisible(file)
