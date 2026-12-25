@@ -11,5 +11,10 @@ study <- run_study(input, reference, test)
 write_study(study, output)
 cat("Analysis completed in:", normalizePath(output), "\n")
 print(study$comparison$factors)
-if (!study$comparison$eligible) cat("Exploratory result:", paste(study$comparison$reasons, collapse = " "), "\n")
+cat(comparison_checks_message(study$comparison), "\n")
+if (nzchar(study$comparison$unavailable_reason)) {
+  cat("f₁ and f₂ unavailable.", study$comparison$unavailable_reason, "\n")
+} else if (!study$comparison$eligible) {
+  cat("The available factors are exploratory.\n")
+}
 cat("The example file contains SIMULATED data. See analysis-notes.txt and README.md.\n")

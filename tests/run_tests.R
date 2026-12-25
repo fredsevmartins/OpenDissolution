@@ -90,6 +90,38 @@ check("the 85% cutoff also considers the test product", {
   cmp <- compare_profiles(bad, "Reference", "Test")
   stopifnot(identical(cmp$used_times, c(5, 10, 20)), cmp$eligible)
 })
+check("the cutoff compares means before display rounding", {
+  profiles <- d
+  at_20 <- profiles$product == "Test" & profiles$time_min == 20
+  profiles$percent[at_20] <- 85
+  exact <- compare_profiles(profiles, "Reference", "Test")
+  stopifnot(identical(exact$used_times, c(5, 10, 20, 30)))
+  profiles$percent[at_20] <- 85 + 1e-5
+  over <- compare_profiles(profiles, "Reference", "Test")
+  stopifnot(identical(over$used_times, c(5, 10, 20)),
+    over$selection$selection_reason[over$selection$time_min == 20] == "Test first exceeded 85%",
+    over$selection$selection_reason[over$selection$time_min == 30] == "After the 85% cutoff")
+})
+check("CV limits include equality and identify small violations by product and time", {
+  profiles <- expand.grid(time_min = c(5, 10, 20), unit = seq_len(25),
+    product = c("Reference", "Test"), stringsAsFactors = FALSE)
+  profiles$batch <- "B01"
+  deviations <- c(rep(-1, 12), rep(1, 12), 0)[profiles$unit]
+  profiles$percent <- c(50, 70, 80)[match(profiles$time_min, c(5, 10, 20))] +
+    c(10, 7, 8)[match(profiles$time_min, c(5, 10, 20))] * deviations
+  exact <- compare_profiles(profiles, "Reference", "Test")
+  stopifnot(exact$eligible, identical(exact$selection$reference_cv, c(20, 10, 10)),
+    nrow(comparison_cv_violations(exact)) == 0L)
+  increase <- (profiles$product == "Reference" & profiles$time_min == 5) |
+    (profiles$product == "Test" & profiles$time_min == 10)
+  profiles$percent[increase] <- profiles$percent[increase] + 1e-5 * deviations[increase]
+  over <- compare_profiles(profiles, "Reference", "Test")
+  violations <- comparison_cv_violations(over)
+  stopifnot(!over$eligible, identical(violations$time_min, c(5, 10)),
+    identical(violations$product, c("Reference", "Test")),
+    identical(violations$cv_limit, c(20, 10)), all(violations$cv > violations$cv_limit),
+    identical(round(violations$cv, 3), violations$cv_limit))
+})
 check("fewer units or time points prevent eligibility", {
   small <- d[d$unit %in% sprintf("U%02d", 1:6), ]
   cmp <- compare_profiles(small, "Reference", "Test")
@@ -107,9 +139,18 @@ check("high variability prevents eligibility", {
   stopifnot(!cmp$eligible, any(grepl("CV", cmp$reasons)))
 })
 check("zero reference produces missing factors and an explicit reason", {
-  zero <- d; zero$percent <- 0
-  cmp <- compare_profiles(zero, "Reference", "Test")
-  stopifnot(!cmp$eligible, all(is.na(cmp$factors)), any(grepl("zero", cmp$reasons)))
+  for (zero_both in c(TRUE, FALSE)) {
+    zero <- d
+    zero$percent[zero_both | zero$product == "Reference"] <- 0
+    cmp <- compare_profiles(zero, "Reference", "Test")
+    stopifnot(!cmp$eligible, all(is.na(cmp$factors)), grepl("zero", cmp$unavailable_reason))
+    set.seed(42); before <- .Random.seed
+    bootstrap <- bootstrap_f2(zero, cmp, 100)
+    stopifnot(bootstrap$summary$iterations == 0, is.na(bootstrap$summary$lower_95),
+      is.na(bootstrap$summary$upper_95), grepl("Reference mean is zero", bootstrap$summary$scope),
+      identical(bootstrap$values, data.frame(replicate = integer(), f2 = numeric())),
+      identical(before, .Random.seed))
+  }
 })
 check("comparison rejects multiple batches and incorrect products", {
   bad <- d; bad$batch[bad$unit == "U01"] <- "B02"

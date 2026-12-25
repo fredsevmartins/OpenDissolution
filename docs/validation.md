@@ -34,6 +34,10 @@ The script checks the version and compares the external package, stored values, 
 - Complete output publication without overwriting nonempty destinations or leaving partial analyses.
 - Specific missing-upload errors, recovery after supplying files, and view-only diagnostic selection without stale-result invalidation.
 - Standalone diagnostic figures with unique SVG identifiers, valid internal references, escaped captions, and partial/total fit-failure handling.
+- Explicit f₂ unavailability and empty bootstrap exports for zero reference profiles. Time-selection and variability tests include the exact 85%, 20%, and 10% boundaries.
+- Dilution uncertainty on mixed direct and diluted readings, including the 10% rejection boundary and explicit counts when propagation stops.
+- Optional Weibull plateau recovery, fit diagnostics for short or poorly identified curves, and comparison across the three reduced-plateau synthetic batches.
+- Preservation of dotted and zero-padded identifiers, original upload names and hashes, structured protocol fields and volume discrepancies. Shiny tests cover obsolete output cleanup and the browser suite exercises independent sessions and ZIP downloads.
 
 ## Run checks
 

@@ -1,42 +1,100 @@
-fit_kinetics <- function(summary) {
+fit_weibull_plateau <- function(data) {
+  peak <- max(data$mean)
+  if (peak <= 0) stop("A positive response is needed to estimate a plateau.")
+
+  lower <- c(alpha = 1e-8, beta = 1e-8, plateau = 1e-8)
+  upper <- c(alpha = Inf, beta = Inf, plateau = max(200, 2 * peak))
+  starts <- unique(c(100, peak * c(1.02, 1.25, 1.75)))
+  attempts <- lapply(starts, function(plateau) {
+    alpha <- data$time_min[which.min(abs(data$mean / plateau - (1 - exp(-1))))]
+    tryCatch(suppressWarnings(nls(mean ~ plateau * (-expm1(-(time_min / alpha)^beta)),
+      data = data, start = list(alpha = max(alpha, lower["alpha"]), beta = 1, plateau = plateau),
+      algorithm = "port", lower = lower, upper = upper,
+      control = nls.control(maxiter = 200, scaleOffset = 1e-12))), error = identity)
+  })
+  successful <- vapply(attempts, inherits, logical(1), "nls")
+  if (!any(successful)) {
+    stop("Plateau model did not converge from the tested starts. ", conditionMessage(attempts[[1L]]))
+  }
+  fits <- attempts[successful]
+  fit <- fits[[which.min(vapply(fits, deviance, numeric(1)))]]
+  estimates <- coef(fit)
+  diagnostics <- character()
+  if (any(estimates <= lower * 1.01) || estimates["plateau"] >= upper["plateau"] * 0.999) {
+    diagnostics <- c(diagnostics, "Estimate is at or near a fitting bound.")
+  }
+  if (max(fitted(fit)) < 0.90 * estimates["plateau"]) {
+    diagnostics <- c(diagnostics, "Plateau is extrapolated beyond the observed time window.")
+  }
+  # Relative parameter perturbations put the Jacobian columns on comparable scales.
+  jacobian <- sweep(fit$m$gradient(), 2L, estimates, "*")
+  singular_values <- svd(jacobian, nu = 0L, nv = 0L)$d
+  if (min(singular_values) <= 1e-4 * max(singular_values)) {
+    diagnostics <- c(diagnostics, "Poor local identifiability of the kinetic parameters.")
+  }
+  list(fit = fit, diagnostic = paste(diagnostics, collapse = " "))
+}
+
+fit_kinetics <- function(summary, estimate_plateau = FALSE) {
+  if (!is.logical(estimate_plateau) || length(estimate_plateau) != 1L || is.na(estimate_plateau)) {
+    stop("Specify estimate_plateau as TRUE or FALSE.")
+  }
   groups <- split(summary[summary$time_min > 0, ], summary$product[summary$time_min > 0])
   results <- list()
   residual_tables <- list()
   parameters <- list()
+  models <- c("first_order", "weibull", if (estimate_plateau) "weibull_free")
+  n_parameters <- c(first_order = 1L, weibull = 2L, weibull_free = 3L)
   for (product in names(groups)) {
     d <- groups[[product]]
-    for (model in c("first_order", "weibull")) {
+    for (model in models) {
       label <- paste(product, model, sep = ":")
       attempt <- tryCatch({
-        npar <- if (model == "first_order") 1L else 2L
-        if (nrow(d) <= npar + 1L) stop("Insufficient time points for fitting and AIC.")
-        if (model == "first_order") {
-          fit <- nls(mean ~ 100 * (1 - exp(-k * time_min)), data = d,
-                     start = list(k = 1 / median(d$time_min)), algorithm = "port", lower = c(k = 1e-8))
-        } else {
-          fit <- nls(mean ~ 100 * (1 - exp(-(time_min / alpha)^beta)), data = d,
-                     start = list(alpha = median(d$time_min), beta = 1), algorithm = "port",
-                     lower = c(alpha = 1e-8, beta = 1e-8), control = nls.control(maxiter = 200))
+        if (length(unique(d$time_min)) <= n_parameters[[model]] + 1L) {
+          stop("Insufficient time points for fitting and AIC.")
         }
-        list(fit = fit, error = "")
-      }, error = function(e) list(fit = NULL, error = conditionMessage(e)))
+        if (model == "weibull_free") {
+          fit_weibull_plateau(d)
+        } else {
+          if (model == "first_order") {
+            fit <- nls(mean ~ 100 * (1 - exp(-k * time_min)), data = d,
+                       start = list(k = 1 / median(d$time_min)), algorithm = "port", lower = c(k = 1e-8))
+          } else {
+            fit <- nls(mean ~ 100 * (1 - exp(-(time_min / alpha)^beta)), data = d,
+                       start = list(alpha = median(d$time_min), beta = 1), algorithm = "port",
+                       lower = c(alpha = 1e-8, beta = 1e-8), control = nls.control(maxiter = 200))
+          }
+          list(fit = fit, diagnostic = "")
+        }
+      }, error = function(e) list(fit = NULL, error = conditionMessage(e), diagnostic = ""))
       if (is.null(attempt$fit)) {
         results[[label]] <- data.frame(product = product, model = model, n = nrow(d),
           rmse = NA_real_, aic = NA_real_, status = attempt$error)
       } else {
         fit <- attempt$fit
+        aic <- AIC(fit)
+        if (model == "weibull_free" && !is.finite(aic)) {
+          aic <- NA_real_
+          attempt$diagnostic <- trimws(paste(attempt$diagnostic, "AIC is unavailable for this fit."))
+        }
         results[[label]] <- data.frame(product = product, model = model, n = nrow(d),
-          rmse = sqrt(mean(residuals(fit)^2)), aic = AIC(fit), status = "ok")
+          rmse = sqrt(mean(residuals(fit)^2)), aic = aic, status = "ok")
         parameters[[label]] <- data.frame(product = product, model = model,
           parameter = names(coef(fit)), estimate = unname(coef(fit)))
         residual_tables[[label]] <- data.frame(product = product, model = model,
           time_min = d$time_min, observed = d$mean, fitted = fitted(fit), residual = residuals(fit))
       }
+      if (estimate_plateau) results[[label]]$diagnostic <- attempt$diagnostic
     }
   }
+  parameters <- if (length(parameters)) do.call(rbind, parameters) else
+    data.frame(product = character(), model = character(), parameter = character(), estimate = numeric())
+  if (estimate_plateau) {
+    units <- c(k = "min^-1", alpha = "min", beta = "dimensionless", plateau = "%")
+    parameters$parameter_unit <- unname(units[parameters$parameter])
+  }
   list(metrics = do.call(rbind, results),
-       parameters = if (length(parameters)) do.call(rbind, parameters) else
-         data.frame(product = character(), model = character(), parameter = character(), estimate = numeric()),
+       parameters = parameters,
        residuals = if (length(residual_tables)) do.call(rbind, residual_tables) else
          data.frame(product = character(), model = character(), time_min = numeric(),
                     observed = numeric(), fitted = numeric(), residual = numeric()))

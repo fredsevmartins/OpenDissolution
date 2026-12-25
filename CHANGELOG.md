@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Report f₂ availability independently of the comparison checks. Skip resampling when the nominal f₂ is unavailable and report time selection and CV violations by product.
+- Preserve direct readings in dilution simulations and report reasons and counts for rejected draws.
+- Add an optional Weibull fit with an estimated plateau for mean profiles and report its diagnostics.
+- Preserve dotted identifiers and record the original name, role, and hash of each uploaded input.
+- Add optional protocol fields, report vessel-volume discrepancies, show analysis stages, and remove obsolete session exports.
 - Add a reproducible synthetic teaching collection with five scenarios, three batch pairs each, noisy analytical signals/calibration, measured profiles and preserved generating truth.
 - Document shared references, component seeds, units, simulation assumptions and the distinction between latent truth and measured simulation.
 - Add safe generation/reproduction commands, a complete 15-case analysis runner, scenario regression tests and CI artifacts.

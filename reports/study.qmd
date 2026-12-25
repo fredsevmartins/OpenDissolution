@@ -4,13 +4,14 @@ params:
   input: data/example_profiles.csv
   reference: Reference
   test: Test
+  estimate_plateau: false
 ---
 
 ```{r}
 for (file in c("validation", "analysis", "models", "plotting", "pipeline")) {
   source(file.path("R", paste0(file, ".R")), encoding = "UTF-8")
 }
-study <- run_study(params$input, params$reference, params$test)
+study <- run_study(params$input, params$reference, params$test, estimate_plateau = params$estimate_plateau)
 cmp <- study$comparison
 ```
 
@@ -43,11 +44,17 @@ Light lines: units; bold lines: means; bars: ±1 standard deviation.
 knitr::kable(data.frame(f1 = unname(cmp$factors["f1"]), f2 = unname(cmp$factors["f2"])), digits = 3)
 ```
 
-**Implemented checks:** `r if (cmp$eligible) "met, without a regulatory conclusion" else "not met; factors are exploratory only"`.
+`r comparison_checks_message(cmp)`
+
+`r if (nzchar(cmp$unavailable_reason)) "f₁ and f₂ unavailable." else if (!cmp$eligible) "The available factors are exploratory." else ""`
 
 ```{r}
-if (length(cmp$reasons)) cat(paste(cmp$reasons, collapse = "\n\n"))
 knitr::kable(cmp$selection, digits = 3)
+```
+
+```{r}
+violations <- comparison_cv_violations(cmp)
+if (nrow(violations)) knitr::kable(violations, caption = "CV violations at selected times", digits = 3)
 ```
 
 Time points used: **`r paste(cmp$used_times, collapse = ", ")` minutes**. Selection stops at the first time where either mean exceeds 85%, including that time. Checks require three positive times, 12 units per product, and CV up to 20% at the first time and 10% at later selected times. Design suitability requires external assessment.
@@ -58,11 +65,11 @@ Time points used: **`r paste(cmp$used_times, collapse = ", ")` minutes**. Select
 knitr::kable(study$bootstrap$summary, digits = 3)
 ```
 
-The 95% percentile interval independently resamples units within each product at the originally selected times. It is not a regulatory acceptance criterion and does not make an inapplicable conventional f₂ valid.
+`r if (!nzchar(cmp$unavailable_reason)) "The exploratory 95% percentile interval independently resamples units within each product at the originally selected times."`
 
 ## Kinetics
 
-First-order and Weibull models are fitted to positive-time means with asymptote fixed at 100%. This assumption can be inappropriate. Compare AIC only for the same observations and product. These fits do not model between-unit variability or establish a release mechanism.
+First-order and Weibull models are fitted to positive-time means with a plateau of 100%. With `estimate_plateau: true`, the report adds a Weibull model with an estimated plateau in percent. Inspect the diagnostic column for extrapolation, fitting bounds, and poor local identifiability. Compare AIC on the same product and time points.
 
 ```{r}
 #| fig-height: 7

@@ -18,7 +18,7 @@ Use R 4.5.0 to reproduce the reference environment. Compiling packages on Linux 
 1. Select **My files** and **Corrected percentages**.
 2. Upload a UTF-8 CSV of up to 25 MB and select its separator/decimal format.
 3. Select reference and test products, each with one batch and a complete time grid per unit.
-4. Enter a title and protocol conditions. Adjust resamples/seed if needed.
+4. Enter a title and open **Protocol and experimental conditions** to record the protocol ID and version, apparatus, medium, pH, rotation speed, temperature, and nominal vessel volume. Use **Protocol notes** for other observations. Blank fields are optional.
 5. Run the analysis, inspect warnings and time selection, then download HTML or ZIP.
 
 Format: `product,batch,unit,time_min,percent`. Comma/decimal point, semicolon/decimal comma, and tab/decimal point are supported. Thousands separators are not accepted. Identifiers are preserved as text.
@@ -31,11 +31,11 @@ If you click Run analysis without the required files, the application identifies
 
 Select **Analytical signals + calibration**, upload samples and standards, and check the [data dictionary](../data/raw/README.md). Only immediate replacement with drug-free medium is supported. Dose and vessel volume must remain constant within each unit.
 
-The quantification tab displays calibration, residuals, and an audit preview; the ZIP contains every row. High R² does not validate calibration. Concentrations outside its range stop processing with an explanatory message.
+The quantification tab displays calibration, residuals, and an audit preview. The ZIP contains every row. High R² does not validate calibration. Concentrations outside its range stop processing with an explanatory message. The calculation uses the vessel volume in the sample file and reports any difference from the nominal protocol volume.
 
 ## Optional analytical uncertainty
 
-Available in signal mode. Enter signal SD in AU and relative uncertainties in **percent** for dilution, vessel volume, dose, and withdrawal. Zero disables a modeled source. Calibration coefficient uncertainty is obtained from the regression automatically.
+Available in signal mode. Enter signal SD in AU and relative uncertainties in **percent** for dilution, vessel volume, dose, and withdrawal. A dilution factor of 1 represents a direct reading and stays fixed. Zero disables a modeled source. Calibration coefficient uncertainty is obtained from the regression automatically.
 
 Use estimates supported by validation, certificates, or experimental assessments. This simulation is separate from the unit bootstrap and does not produce a universal combined interval. See [distributions, shared components, and rejections](methods.md). More than 10% inadmissible draws stops propagation.
 
@@ -66,11 +66,13 @@ API CVs are **fractions** (0.01 = 1%). These numbers illustrate syntax, not reco
 
 ## Results
 
-`report.html` is standalone and requires neither internet access nor Quarto. The ZIP includes tables, plots, validated data, individual parameters, fit failures, settings, metadata, and `session-info.txt`. Raw mode adds imported standards/samples, calibration diagnostics, and mass balance. Optional propagation adds settings, percentiles, draws, and rejection reasons.
+`report.html` is standalone and requires neither internet access nor Quarto. The ZIP includes tables, plots, validated data, individual parameters, fit failures, settings, metadata, and `session-info.txt`. Raw mode adds imported standards/samples, calibration diagnostics, and mass balance. The traceability table records original filenames, their roles, and hashes of the original input bytes. The exported tables can use a different separator or decimal mark than the original files. Optional propagation adds settings, percentiles, draws, and rejection reasons.
 
 The report plots observed means and fitted values for both products, with residuals on a shared scale. Lines connect fitted values at the observed times rather than adding new observations. Failed models are omitted from plots and identified in the metrics table; all-fit failures retain observed data and an explicit message. Raw-mode reports also plot calibration and signal residuals and list the complete standard-level diagnostics. In the interface, choose the product on the Kinetics tab to inspect the same diagnostics before downloading.
 
-Files uploaded through the interface remain in the local session and are removed when it ends. Save downloads before leaving. A temporary directory for an invalid analysis may exist until session end; it is not shown as a completed result. The implemented analysis workflow does not send data to an external analysis service.
+Enable **Fit an additional Weibull model with an estimated plateau** under **Statistical settings** to compare the usual 100% plateau models with a Weibull that estimates P from the mean profiles. For the R API, pass `estimate_plateau = TRUE` to `run_project()`. Review the diagnostic column alongside the parameter estimates, fitted curves, and residuals. The checkbox affects mean profiles and requires rerunning an existing study.
+
+The progress indicator shows the current analysis stage. Save downloads before modifying the inputs or closing the session. The app discards temporary results when the analysis becomes obsolete or the session closes.
 
 ## Troubleshooting
 

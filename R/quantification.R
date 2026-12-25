@@ -45,9 +45,10 @@ quantify_samples <- function(samples, calibration) {
   for (col in c("time_min", "signal", "dilution_factor", "sample_volume_ml", "vessel_volume_ml", "dose_mg")) {
     if (!is.numeric(d[[col]]) || any(!is.finite(d[[col]]))) stop("Invalid numeric column: ", col)
   }
-  if (any(d$time_min < 0) || any(d$dilution_factor < 1) || any(d$sample_volume_ml < 0) ||
+  if (any(d$dilution_factor < 1)) stop("Invalid dilution factor. The minimum is 1.")
+  if (any(d$time_min < 0) || any(d$sample_volume_ml < 0) ||
       any(d$vessel_volume_ml <= 0) || any(d$dose_mg <= 0) ||
-      any(d$sample_volume_ml >= d$vessel_volume_ml)) stop("Invalid time points, dilutions, volumes, or doses.")
+      any(d$sample_volume_ml >= d$vessel_volume_ml)) stop("Invalid time points, volumes, or doses.")
   # Reuse the experimental design checks before processing units.
   design <- d[c("product", "batch", "unit", "time_min")]
   design$percent <- 0
@@ -71,7 +72,7 @@ quantify_samples <- function(samples, calibration) {
   d$removed_before_mg <- NA_real_
   d$cumulative_mass_mg <- NA_real_
   d$percent <- NA_real_
-  groups <- split(seq_len(nrow(d)), interaction(d$product, d$batch, d$unit, drop = TRUE))
+  groups <- split_unit_rows(d)
   for (idx in groups) {
     u <- d[idx, ]
     if (length(unique(u$vessel_volume_ml)) != 1L || length(unique(u$dose_mg)) != 1L) {
@@ -89,11 +90,16 @@ quantify_samples <- function(samples, calibration) {
 
 run_raw_study <- function(calibration_input, samples_input, output,
                            reference = "Reference", test = "Test", iterations = 2000L,
-                           seed = 2026L, metadata = list(), sep = ",", dec = ".", write_analysis = TRUE) {
+                           seed = 2026L, metadata = list(), sep = ",", dec = ".", write_analysis = TRUE,
+                           input_names = NULL, progress = function(stage) {}, estimate_plateau = FALSE) {
   files <- c(calibration = calibration_input, samples = samples_input)
+  progress("reading")
   standards <- read_study_table(files["calibration"], sep, dec)
   samples <- read_study_table(files["samples"], sep, dec)
+  provenance <- study_input_provenance(files, input_names)
+  progress("calibration")
   calibration <- fit_calibration(standards)
+  progress("quantification")
   quantified <- quantify_samples(samples, calibration)
   dir.create(output, recursive = TRUE, showWarnings = FALSE)
   save_csv <- function(x, name) write.csv(x, file.path(output, name), row.names = FALSE, fileEncoding = "UTF-8")
@@ -103,10 +109,17 @@ run_raw_study <- function(calibration_input, samples_input, output,
   save_csv(calibration$diagnostics, "calibration_diagnostics.csv")
   save_csv(standards, "calibration_input.csv")
   save_csv(samples, "samples_input.csv")
-  save_csv(data.frame(role = names(files), input = unname(files), md5 = unname(tools::md5sum(files))), "raw_provenance.csv")
-  study <- run_study(file.path(output, "profiles_from_raw.csv"), reference, test, iterations,
-                     seed, metadata)
-  study$provenance <- data.frame(input = unname(files), md5 = unname(tools::md5sum(files)))
+  save_csv(provenance, "raw_provenance.csv")
+  study <- analyze_profiles(quantified$profiles, reference, test, iterations, seed, metadata,
+    provenance, progress = progress, estimate_plateau = estimate_plateau)
+  declared_volume <- suppressWarnings(as.numeric(metadata$protocol_volume_ml))
+  sample_volumes <- sort(unique(quantified$audit$vessel_volume_ml))
+  if (length(declared_volume) == 1L && is.finite(declared_volume) &&
+      any(sample_volumes != declared_volume)) {
+    study$warnings <- c(study$warnings, paste0("Protocol vessel volume (", declared_volume,
+      " mL) differs from the sample file. Quantification used vessel_volume_ml from the sample file (",
+      paste(sample_volumes, collapse = ", "), " mL)."))
+  }
   if (write_analysis) write_study(study, file.path(output, "study"))
   list(calibration = calibration, quantified = quantified, study = study)
 }

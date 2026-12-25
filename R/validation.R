@@ -1,3 +1,11 @@
+split_unit_rows <- function(data) {
+  # Encode each column separately before joining, so delimiters in identifiers
+  # cannot make two distinct product, batch and unit tuples equal.
+  index <- function(x) match(x, unique(x))
+  key <- paste(index(data$product), index(data$batch), index(data$unit), sep = ":")
+  split(seq_len(nrow(data)), factor(key, levels = unique(key)))
+}
+
 validate_profiles <- function(data) {
   required <- c("product", "batch", "unit", "time_min", "percent")
   if (!is.data.frame(data) || anyDuplicated(names(data)) || !all(required %in% names(data))) {
@@ -19,16 +27,15 @@ validate_profiles <- function(data) {
   if (anyDuplicated(data[c("product", "batch", "unit", "time_min")])) {
     stop("Duplicate measurement for product/batch/unit/time.")
   }
-  groups <- split(data, interaction(data$product, data$batch, data$unit, drop = TRUE))
-  if (length(groups) != nrow(unique(data[c("product", "batch", "unit")]))) {
-    stop("Ambiguous unit identifiers.")
-  }
+  groups <- split_unit_rows(data)
   expected <- sort(unique(data$time_min))
-  if (!all(vapply(groups, function(x) identical(sort(x$time_min), expected), logical(1)))) {
+  if (!all(vapply(groups, function(idx) identical(sort(data$time_min[idx]), expected), logical(1)))) {
     stop("Every unit must have the same complete time grid.")
   }
   if (any(data$percent > 100)) warning("Values above 100% were retained without truncation.")
-  decreases <- vapply(groups, function(x) any(diff(x$percent[order(x$time_min)]) < 0), logical(1))
+  decreases <- vapply(groups, function(idx) {
+    any(diff(data$percent[idx[order(data$time_min[idx])]]) < 0)
+  }, logical(1))
   if (any(decreases)) warning("Decreasing profiles detected; check corrections and measurements.")
   data[order(data$product, data$batch, data$unit, data$time_min), , drop = FALSE]
 }
@@ -51,6 +58,18 @@ read_study_table <- function(path, sep = ",", dec = ".") {
     data[[col]] <- as.numeric(values)
   }
   data
+}
+
+study_input_provenance <- function(files, input_names = NULL) {
+  filename <- basename(files)
+  if (length(input_names)) {
+    supplied <- input_names[names(files)]
+    provided <- !is.na(supplied) & nzchar(supplied)
+    filename[provided] <- supplied[provided]
+  }
+  data.frame(role = names(files), input = unname(files), filename = filename,
+    md5 = unname(tools::md5sum(files)), md5_source = "Original input file bytes",
+    stringsAsFactors = FALSE)
 }
 
 read_profiles <- function(path, sep = ",", dec = ".") {

@@ -33,8 +33,8 @@ plot_kinetic_diagnostics <- function(study, product) {
   old <- par(c("mfrow", "mar", "cex", "mex"))
   on.exit(par(old))
   par(mfrow = c(2, 1), mar = c(4.3, 4.5, 3, 1))
-  colors <- c(first_order = "#0072B2", weibull = "#D55E00")
-  labels <- c(first_order = "First order", weibull = "Weibull")
+  colors <- c(first_order = "#0072B2", weibull = "#D55E00", weibull_free = "#007A58")
+  labels <- c(first_order = "First order", weibull = "Weibull", weibull_free = "Weibull (estimated plateau)")
   models <- intersect(names(colors), unique(fits$model))
   upper <- max(c(100, observed$mean, fits$fitted), na.rm = TRUE)
   plot(observed$time_min, observed$mean, pch = 19, ylim = c(0, upper * 1.05),

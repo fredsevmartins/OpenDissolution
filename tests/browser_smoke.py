@@ -85,13 +85,19 @@ with sync_playwright() as p:
     expect(page.locator("#status")).to_contain_text("Upload the calibration standards CSV file.")
     page.locator("#calibration").set_input_files(str(ROOT / "data/raw/calibration.csv"))
     expect(page.locator("#calibration_progress")).to_contain_text("Upload complete")
+    page.locator("summary").filter(has_text="Protocol and experimental conditions").click()
+    page.locator("#protocol_id").fill("OD-browser")
+    page.locator("#protocol_volume_ml").fill("850")
+    page.locator("#protocol_volume_ml").press("Tab")
     page.locator("#analyze").click()
     expect(page.locator("#status")).to_contain_text("User-supplied data", timeout=60000)
     with page.expect_download() as info:
         page.locator("#report").click()
     info.value.save_as(str(OUT / "browser-raw-report.html"))
     check_report(OUT / "browser-raw-report.html", 4)
-    assert "Standard-level calibration diagnostics" in (OUT / "browser-raw-report.html").read_text()
+    raw_html = (OUT / "browser-raw-report.html").read_text()
+    assert "Standard-level calibration diagnostics" in raw_html
+    assert "OD-browser" in raw_html and "Protocol vessel volume (850 mL)" in raw_html
     page.locator("a[data-value='Kinetics']").click()
     expect(page.locator("#kinetic_plot img")).to_be_visible()
     previous_plot = page.locator("#kinetic_plot img").get_attribute("src")
@@ -113,7 +119,16 @@ with sync_playwright() as p:
     check_report(OUT / "browser-report.html", 3)
     with page.expect_download() as info:
         page.locator("#bundle").click()
-    info.value.save_as(str(OUT / "browser-results.zip"))
+    bundle = info.value
+    second_page = context.new_page()
+    second_page.goto(URL)
+    expect(second_page.locator("#status")).to_contain_text("Configure the study")
+    second_page.locator("#analyze").click()
+    expect(second_page.locator("#status")).to_contain_text("Implemented checks met", timeout=60000)
+    second_page.close()
+    expect(page.locator("#bundle")).to_be_visible()
+    page.locator("#analyze").click()
+    bundle.save_as(str(OUT / "browser-results.zip"))
     with zipfile.ZipFile(OUT / "browser-results.zip") as archive:
         assert {"report.html", "validated_input.csv", "analysis_settings.csv"} <= set(archive.namelist())
     page.locator("#title").fill("Inputs changed")
@@ -133,6 +148,18 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#reference').value === 'Reference'")
     page.locator("#analyze").click()
     expect(page.locator("#status")).to_contain_text("User-supplied data", timeout=60000)
+    page.locator("a[data-value='Comparison']").click()
+    for scenario, expected_f2, checks in (
+        ("slow", "32.711", "Implemented checks met"),
+        ("variable", "62.545", "Implemented checks not met"),
+    ):
+        page.locator("#samples").set_input_files(str(ROOT / f"data/example_{scenario}.csv"))
+        expect(page.locator("#status")).to_contain_text("Inputs changed")
+        page.locator("#analyze").click()
+        expect(page.locator("#status")).to_contain_text(checks, timeout=60000)
+        expect(page.locator("#factors")).to_contain_text(expected_f2)
+    expect(page.locator("#cv_details")).to_contain_text("48.150")
+    expect(page.locator("#cv_details")).to_contain_text("20.000")
     page.locator("#source input[value=example]").check()
     choose(page, "mode", "raw")
     page.locator("#analyze").click()
