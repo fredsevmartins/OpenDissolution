@@ -143,3 +143,7 @@ Automation uses Ubuntu 24.04, R 4.5.0, and Quarto 1.11.9, installs `libuv1-dev`,
 | `outputs/` | Local results; not version controlled |
 
 Mixed-effects models and qualification on experimental data require further work and evidence. See the [scientific study plan](docs/study-plan.md).
+
+## License
+
+OpenDissolution's original software, documentation, and examples are available for noncommercial use. Selling copies, charging for access, or using the software to provide paid services requires separate prior written permission from the copyright holders. Third-party material retains its own license. See [LICENSE](LICENSE).
